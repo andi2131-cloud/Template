@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property-read User $user
+ * @property string $email
+ * @property string $purpose
+ * @property string|null $google_id
+ * @property string $code_hash
+ * @property int $attempts
+ * @property Carbon $expires_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+class AuthOtpCode extends Model
+{
+    public const PURPOSE_REGISTRATION = 'registration';
+
+    public const PURPOSE_GOOGLE_REGISTRATION = 'google_registration';
+
+    public const PURPOSE_GOOGLE_LOGIN_LINK = 'google_login_link';
+
+    public const PURPOSE_GOOGLE_SETTINGS_LINK = 'google_settings_link';
+
+    protected $fillable = [
+        'email',
+        'purpose',
+        'google_id',
+        'code_hash',
+        'attempts',
+        'expires_at',
+    ];
+
+    /**
+     * Get the user that owns the verification code.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'expires_at' => 'datetime',
+        ];
+    }
+}
