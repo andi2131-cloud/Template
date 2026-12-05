@@ -1,6 +1,7 @@
 @if (! empty($menuItem['children']))
     <flux:navlist.group
         :heading="__($menuItem['title'])"
+        :icon="$menuItem['icon']"
         expandable
         :expanded="$menuFilter->hasActiveDescendant($menuItem)"
         class="grid"
@@ -14,7 +15,7 @@
     @php($isPlaceholder = $menuItem['route'] === '#')
 
     @if ($isExternal)
-        <flux:navlist.item
+        <flux:sidebar.item
             :icon="$menuItem['icon']"
             :href="$menuItem['route']"
             :current="$menuFilter->isCurrent($menuItem)"
@@ -22,23 +23,23 @@
             rel="noopener noreferrer"
         >
             {{ __($menuItem['title']) }}
-        </flux:navlist.item>
+        </flux:sidebar.item>
     @elseif ($isPlaceholder)
-        <flux:navlist.item
+        <flux:sidebar.item
             :icon="$menuItem['icon']"
             :href="$menuItem['route']"
             :current="$menuFilter->isCurrent($menuItem)"
         >
             {{ __($menuItem['title']) }}
-        </flux:navlist.item>
+        </flux:sidebar.item>
     @else
-        <flux:navlist.item
+        <flux:sidebar.item
             :icon="$menuItem['icon']"
             :href="route($menuItem['route'])"
             :current="$menuFilter->isCurrent($menuItem)"
             wire:navigate
         >
             {{ __($menuItem['title']) }}
-        </flux:navlist.item>
+        </flux:sidebar.item>
     @endif
 @endif

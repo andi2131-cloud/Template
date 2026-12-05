@@ -13,7 +13,8 @@ test('authenticated users can visit the dashboard', function () {
 
     $response = $this->get(route('dashboard'));
     $response->assertOk();
-    $response->assertSee('Dashboard')
+    $response->assertSee('collapsible="true"', false)
+        ->assertSee('Dashboard')
         ->assertSee('Menu Contoh')
         ->assertSee('Sub-menu Contoh')
         ->assertSee('href="#"', false)
@@ -23,8 +24,11 @@ test('authenticated users can visit the dashboard', function () {
         ->assertSee('href="http://localhost:8000/dashboard"', false)
         ->assertSee('wire:navigate', false)
         ->assertSee('target="_blank" rel="noopener noreferrer"', false)
+        ->assertSee('data-flux-sidebar-item', false)
+        ->assertSee('in-data-flux-sidebar-collapsed-desktop:hidden', false)
         ->assertSee('grid-cols-5', false)
         ->assertSee('pb-20 lg:pb-0', false)
+        ->assertSee('data-flux-sidebar-collapse', false)
         ->assertSee('flux-sidebar-toggle', false)
         ->assertSee('data-flux-sidebar-toggle', false);
 });

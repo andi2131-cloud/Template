@@ -9,7 +9,7 @@
             ->take(4);
     @endphp
 
-    <flux:main class="pb-20 lg:pb-0">
+    <flux:main inset class="pb-20 lg:pb-0 lg:ms-0">
         {{ $slot }}
     </flux:main>
 

@@ -14,12 +14,12 @@ return [
                 'middleware' => ['verified'],
             ],
             [
-                'title' => 'Dashboard 2',
+                'title' => 'User', //Capital
                 'icon' => 'home',
-                'route' => 'dashboard',
-                'pattern' => 'dashboard',
+                'route' => 'fitur.user',
+                'pattern' => 'fitur.user',
                 'mobile_bottom' => true,
-                'middleware' => ['verified', 'testing'],
+                'middleware' => ['verified'],
             ],
             [
                 'title' => 'Menu Contoh',

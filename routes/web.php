@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\OtpVerificationController;
 // use App\Http\Controllers\OtpVerificationController;
+use App\Http\Controllers\userC;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -41,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
     // new fitur
-    //    Route::get('user', )
+        Route::get('user', [userC::class, 'index'])->name('fitur.user');
 });
 
 require __DIR__.'/settings.php';
