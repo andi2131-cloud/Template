@@ -3,37 +3,42 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\Auth\OtpVerificationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class OtpVerificationController extends Controller
 {
-    public function verifyEmail(Request $request, OtpVerificationService $otp): RedirectResponse
+    public function showTokenVerification(): Response
+    {
+        return response()->view('livewire.auth.verify-email-token')
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function verifyEmailToken(Request $request, OtpVerificationService $otp): RedirectResponse
     {
         $validated = $request->validate([
-            'code' => ['required', 'digits:6'],
+            'token' => [
+                'required',
+                'string',
+                'max:100',
+                'regex:/\A[1-9][0-9]{0,19}\.[a-f0-9]{64}\z/',
+            ],
         ]);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $otp->verifyRegistrationToken($validated['token']);
 
-        if ($user->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
-        }
-
-        if (! $otp->verify($user, 'registration', $validated['code'])) {
+        if (! $user) {
             return back()->withErrors([
-                'code' => __('The code is invalid or has expired. Request a new code and try again.'),
+                'token' => __('This verification link is invalid or has expired. Sign in and request a new link.'),
             ]);
         }
 
-        if ($user->markEmailAsVerified()) {
-            event(new Verified($user));
-        }
+        event(new Verified($user));
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->route('login')->with('status', __('Your email address has been verified.'));
     }
 }

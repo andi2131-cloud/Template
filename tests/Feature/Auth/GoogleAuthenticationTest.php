@@ -33,11 +33,11 @@ test('login page offers Google authentication instead of passkey sign in', funct
 
     $this->get(route('register'))
         ->assertOk()
-        ->assertSee(route('google.redirect'))
+        ->assertSee(route('google.register'))
         ->assertSee('Sign up with Google');
 });
 
-test('new registrations receive a six digit email verification code', function () {
+test('new registrations receive a single use email verification token', function () {
     Mail::fake();
 
     $this->post(route('register.store'), [
@@ -52,12 +52,16 @@ test('new registrations receive a six digit email verification code', function (
     expect($user->hasVerifiedEmail())->toBeFalse();
     expect($user->otpCodes()->where('purpose', 'registration')->exists())->toBeTrue();
 
-    Mail::assertSent(OtpCodeMail::class, fn (OtpCodeMail $mail) => $mail->code === sentOtpCode());
+    $token = sentOtpCode();
+    expect($token)->toMatch('/^[1-9][0-9]*\.[a-f0-9]{64}$/');
 
-    $this->post(route('verification.otp.verify'), ['code' => sentOtpCode()])
-        ->assertRedirect(route('dashboard', absolute: false));
+    $this->post(route('logout'));
+
+    $this->post(route('verification.token.verify'), ['token' => $token])
+        ->assertRedirect(route('login'));
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    $this->assertGuest();
 });
 
 test('google login requires otp to link an existing email and rejects an incorrect code', function () {
@@ -93,30 +97,99 @@ test('google login requires otp to link an existing email and rejects an incorre
     $this->assertAuthenticatedAs($user);
 });
 
-test('google registration is completed only after email otp verification', function () {
+test('google login skips email otp after the account has been verified once', function () {
+    Mail::fake();
+    $user = User::factory()->create(['email' => 'EXISTING@example.com']);
+    $provider = fakeGoogleProvider([
+        'id' => 'google-existing-otp-789',
+        'name' => 'Existing User',
+        'email' => 'existing@example.com',
+        'verified_email' => true,
+    ]);
+    Socialite::shouldReceive('driver')->with('google')->twice()->andReturn($provider);
+
+    $this->get(route('google.callback'))->assertRedirect(route('google.otp'));
+
+    $this->post(route('google.otp.verify'), ['code' => sentOtpCode()])
+        ->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticatedAs($user);
+
+    $this->post(route('logout'));
+    $this->assertGuest();
+
+    $this->get(route('google.callback'))
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+    Mail::assertSentCount(1);
+});
+
+test('google login asks new users to register before creating an account', function () {
     Mail::fake();
     Socialite::shouldReceive('driver')
         ->with('google')
         ->andReturn(fakeGoogleProvider([
-            'id' => 'google-user-123',
-            'name' => 'Google User',
-            'email' => 'google@example.com',
+            'id' => 'google-unregistered-123',
+            'name' => 'New Google User',
+            'email' => 'new-google@example.com',
             'verified_email' => true,
         ]));
 
-    $this->get(route('google.callback'))->assertRedirect(route('google.otp'));
+    $this->get(route('google.callback'))
+        ->assertRedirect(route('register'))
+        ->assertSessionHasErrors('google');
+
+    expect(User::where('email', 'new-google@example.com')->exists())->toBeFalse();
+    Mail::assertNothingSent();
+
+    $this->post(route('register.store'), [
+        'name' => 'New Google User',
+        'email' => 'new-google@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasNoErrors();
+
+    $user = User::where('email', 'new-google@example.com')->firstOrFail();
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    expect($user->otpCodes()->where('purpose', 'registration')->exists())->toBeTrue();
+    Mail::assertSent(OtpCodeMail::class);
+});
+
+test('google registration is completed only after email token verification', function () {
+    Mail::fake();
+    $provider = fakeGoogleProvider([
+        'id' => 'google-user-123',
+        'name' => 'Google User',
+        'email' => 'google@example.com',
+        'verified_email' => true,
+    ]);
+    $provider->shouldReceive('redirect')->andReturn(redirect('https://accounts.google.com'));
+    Socialite::shouldReceive('driver')->with('google')->times(3)->andReturn($provider);
+
+    $this->get(route('google.register'))->assertRedirect('https://accounts.google.com');
+    $this->get(route('google.callback'))->assertRedirect(route('verification.token.notice'));
 
     $user = User::where('email', 'google@example.com')->firstOrFail();
 
     expect($user->hasVerifiedEmail())->toBeFalse();
     expect($user->google_id)->toBeNull();
+    expect($user->otpCodes()->where('purpose', 'google_registration')->exists())->toBeTrue();
 
-    $this->post(route('google.otp.verify'), ['code' => sentOtpCode()])
-        ->assertRedirect(route('dashboard', absolute: false));
+    $mail = Mail::sent(OtpCodeMail::class)->first();
+    expect($mail)->not->toBeNull();
+    expect($mail->code)->toMatch('/^[1-9][0-9]*\.[a-f0-9]{64}$/');
+    expect($mail->verificationUrl)->toContain(route('verification.token.notice').'#token=');
+
+    $this->post(route('verification.token.verify'), ['token' => $mail->code])
+        ->assertRedirect(route('login'));
 
     expect($user->fresh()->google_id)->toBe('google-user-123');
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    $this->assertGuest();
+
+    $this->get(route('google.callback'))->assertRedirect(route('dashboard', absolute: false));
     $this->assertAuthenticatedAs($user);
+    Mail::assertSentCount(1);
 });
 
 test('google login rejects an email address that Google has not verified', function () {

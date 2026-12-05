@@ -2,8 +2,10 @@
 
 namespace App\Mail;
 
+use App\Models\AuthOtpCode;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -12,12 +14,24 @@ class OtpCodeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $code) {}
+    public string $verificationUrl;
+
+    public function __construct(public string $code, public string $purpose)
+    {
+        if (in_array($purpose, [AuthOtpCode::PURPOSE_REGISTRATION, AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION], true)) {
+            $this->verificationUrl = route('verification.token.notice').'#token='.rawurlencode($code);
+        } else {
+            $this->verificationUrl = route('google.otp').'#code='.rawurlencode($code);
+        }
+    }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('Your email verification code'),
+            from: new Address(config('mail.from.address') ?: 'hello@example.com', 'Verifikasi Akun'),
+            subject: in_array($this->purpose, [AuthOtpCode::PURPOSE_REGISTRATION, AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION], true)
+                ? __('Verifikasi alamat email Anda')
+                : __('Kode Verifikasi Akun Anda'),
         );
     }
 

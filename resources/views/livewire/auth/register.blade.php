@@ -9,7 +9,7 @@
             <flux:text class="text-center text-red-600">{{ $message }}</flux:text>
         @enderror
 
-        <flux:button :href="route('google.redirect')" variant="outline" class="w-full">
+        <flux:button :href="route('google.register')" variant="outline" class="w-full">
             <span class="font-semibold">G</span>
             {{ __('Sign up with Google') }}
         </flux:button>

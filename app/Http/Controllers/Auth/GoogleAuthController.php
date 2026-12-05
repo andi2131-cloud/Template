@@ -25,6 +25,14 @@ class GoogleAuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
+    public function registerRedirect(): RedirectResponse
+    {
+        session()->put('google_oauth_mode', 'register');
+        session()->forget('google_oauth_user_id');
+
+        return Socialite::driver('google')->redirect();
+    }
+
     public function link(): RedirectResponse
     {
         /** @var User $user */
@@ -97,6 +105,12 @@ class GoogleAuthController extends Controller
         }
 
         if (! $user) {
+            if ($mode !== 'register') {
+                return redirect()->route('register')->withErrors([
+                    'google' => __('No account is registered with this Google account. Please register first.'),
+                ]);
+            }
+
             $user = User::create([
                 'name' => $googleUser->getName() ?: Str::before($email, '@'),
                 'email' => $email,
@@ -234,6 +248,13 @@ class GoogleAuthController extends Controller
     private function beginGoogleVerification(User $user, string $purpose, string $googleId, OtpVerificationService $otp): RedirectResponse
     {
         $verification = $otp->send($user, $purpose, $googleId);
+
+        if ($purpose === AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION) {
+            session()->forget('google_otp_id');
+
+            return redirect()->route('verification.token.notice')->with('status', __('A verification link was sent to :email.', ['email' => $user->email]));
+        }
+
         session()->put('google_otp_id', $verification->getKey());
 
         return redirect()->route('google.otp')->with('status', __('A six-digit verification code was sent to :email.', ['email' => $user->email]));
@@ -241,7 +262,11 @@ class GoogleAuthController extends Controller
 
     private function oauthError(string $mode, string $message): RedirectResponse
     {
-        $route = $mode === 'link' ? 'profile.edit' : 'login';
+        $route = match ($mode) {
+            'link' => 'profile.edit',
+            'register' => 'register',
+            default => 'login',
+        };
 
         return redirect()->route($route)->withErrors(['google' => $message]);
     }

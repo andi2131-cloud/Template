@@ -35,4 +35,6 @@
             </flux:button>
         </form>
     </div>
+
+    @include('components.auth.otp-code-autofill')
 </x-layouts::auth>

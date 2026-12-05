@@ -17,22 +17,90 @@ class OtpVerificationService
 
     public function send(User $user, string $purpose, ?string $googleId = null): AuthOtpCode
     {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $usesRegistrationToken = in_array($purpose, [
+            AuthOtpCode::PURPOSE_REGISTRATION,
+            AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION,
+        ], true);
+
+        $code = $usesRegistrationToken
+            ? bin2hex(random_bytes(32))
+            : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $otp = $user->otpCodes()->updateOrCreate(
             ['purpose' => $purpose],
             [
                 'email' => $user->email,
                 'google_id' => $googleId,
-                'code_hash' => Hash::make($code),
+                'code_hash' => $usesRegistrationToken
+                    ? hash('sha256', $code)
+                    : Hash::make($code),
                 'attempts' => 0,
                 'expires_at' => now()->addMinutes(self::EXPIRATION_MINUTES),
             ],
         );
 
-        Mail::to($user->email)->send(new OtpCodeMail($code));
+        $mailCode = $usesRegistrationToken
+            ? $otp->getKey().'.'.$code
+            : $code;
+
+        Mail::to($user->email)->send(new OtpCodeMail($mailCode, $purpose));
 
         return $otp;
+    }
+
+    public function verifyRegistrationToken(string $token): ?User
+    {
+        if (! preg_match('/\A([1-9][0-9]*)\.([a-f0-9]{64})\z/', $token, $matches)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($matches): ?User {
+            $verification = AuthOtpCode::query()
+                ->whereKey($matches[1])
+                ->whereIn('purpose', [
+                    AuthOtpCode::PURPOSE_REGISTRATION,
+                    AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION,
+                ])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $verification) {
+                return null;
+            }
+
+            if ($verification->expires_at->isPast()) {
+                $verification->delete();
+
+                return null;
+            }
+
+            if (! hash_equals($verification->code_hash, hash('sha256', $matches[2]))) {
+                return null;
+            }
+
+            $user = $verification->user()->lockForUpdate()->first();
+
+            if (! $user || $verification->email !== $user->email || $user->hasVerifiedEmail()) {
+                $verification->delete();
+
+                return null;
+            }
+
+            if ($verification->purpose === AuthOtpCode::PURPOSE_GOOGLE_REGISTRATION) {
+                $googleId = $verification->google_id;
+
+                if (! $googleId || User::query()->where('google_id', $googleId)->whereKeyNot($user->getKey())->exists()) {
+                    return null;
+                }
+
+                $user->forceFill(['google_id' => $googleId])->save();
+            }
+
+            $verification->delete();
+            $user->markEmailAsVerified();
+
+            return $user;
+        });
     }
 
     public function verify(User $user, string $purpose, string $code): ?AuthOtpCode
