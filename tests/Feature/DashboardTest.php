@@ -13,4 +13,18 @@ test('authenticated users can visit the dashboard', function () {
 
     $response = $this->get(route('dashboard'));
     $response->assertOk();
+    $response->assertSee('Dashboard')
+        ->assertSee('Menu Contoh')
+        ->assertSee('Sub-menu Contoh')
+        ->assertSee('href="#"', false)
+        ->assertSee('Repository')
+        ->assertSee('Documentation')
+        ->assertDontSee('@if=', false)
+        ->assertSee('href="http://localhost:8000/dashboard"', false)
+        ->assertSee('wire:navigate', false)
+        ->assertSee('target="_blank" rel="noopener noreferrer"', false)
+        ->assertSee('grid-cols-5', false)
+        ->assertSee('pb-20 lg:pb-0', false)
+        ->assertSee('flux-sidebar-toggle', false)
+        ->assertSee('data-flux-sidebar-toggle', false);
 });
