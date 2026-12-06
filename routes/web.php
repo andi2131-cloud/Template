@@ -3,7 +3,7 @@
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\OtpVerificationController;
 // use App\Http\Controllers\OtpVerificationController;
-use App\Http\Controllers\userC;
+use App\Http\Controllers\jurusanC;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -42,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
     // new fitur
-        Route::get('user', [userC::class, 'index'])->name('fitur.user');
+    Route::get('jurusan', [jurusanC::class, 'index'])->name('fitur.jurusan');
 });
 
 require __DIR__.'/settings.php';

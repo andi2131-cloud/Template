@@ -1,15 +1,14 @@
 @if (! empty($menuItem['children']))
-    <flux:navlist.group
+    <flux:sidebar.group
         :heading="__($menuItem['title'])"
         :icon="$menuItem['icon']"
         expandable
         :expanded="$menuFilter->hasActiveDescendant($menuItem)"
-        class="grid"
     >
         @foreach ($menuItem['children'] as $childMenuItem)
             @include('layouts.app.menu-item', ['menuItem' => $childMenuItem, 'menuFilter' => $menuFilter])
         @endforeach
-    </flux:navlist.group>
+    </flux:sidebar.group>
 @else
     @php($isExternal = filter_var($menuItem['route'], FILTER_VALIDATE_URL))
     @php($isPlaceholder = $menuItem['route'] === '#')

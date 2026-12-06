@@ -10,7 +10,9 @@
     @endphp
 
     <flux:main inset class="pb-20 lg:pb-0 lg:ms-0">
-        {{ $slot }}
+        <div class="w-full md:w-[95%] mx-auto ">
+            {{ $slot }}
+        </div>
     </flux:main>
 
     <nav aria-label="{{ __('Mobile navigation') }}" class="fixed bottom-0 inset-x-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95 lg:hidden">
