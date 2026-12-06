@@ -13,6 +13,7 @@ class testing implements MenuAccessChecker
     {
         return false;
     }
+
     /**
      * Handle an incoming request.
      *
