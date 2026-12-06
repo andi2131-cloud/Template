@@ -39,11 +39,11 @@ test('menu filters evaluate aliases and abilities and hide empty parents and gro
         ],
     ];
 
-    $this->actingAs(User::factory()->unverified()->create());
+    $this->actingAs(User::factory()->unverified()->make());
 
     expect(app(MenuFilter::class)->filterGroups($menu))->toBe([]);
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->make());
 
     $visibleMenu = app(MenuFilter::class)->filterGroups($menu);
 
@@ -53,7 +53,7 @@ test('menu filters evaluate aliases and abilities and hide empty parents and gro
 });
 
 test('sidebar expands active nested items and bottom bar excludes submenu entries', function () {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->make());
     config(['menu' => [
         [
             'group' => 'Workspace',
@@ -68,6 +68,19 @@ test('sidebar expands active nested items and bottom bar excludes submenu entrie
                             'route' => 'dashboard',
                             'pattern' => 'dashboard',
                             'mobile_bottom' => true,
+                        ],
+                    ],
+                ],
+                [
+                    'title' => 'Settings',
+                    'icon' => 'cog',
+                    'children' => [
+                        [
+                            'title' => 'Profile',
+                            'icon' => 'user',
+                            'route' => 'profile.edit',
+                            'pattern' => 'profile.edit',
+                            'mobile_bottom' => false,
                         ],
                     ],
                 ],
@@ -89,6 +102,12 @@ test('sidebar expands active nested items and bottom bar excludes submenu entrie
         ->assertSee('Analytics')
         ->assertSee('<ui-disclosure', false)
         ->assertSee('open', false);
+
+    preg_match_all('/<ui-disclosure\\b([^>]*)>/', $response->getContent(), $disclosures);
+
+    expect($disclosures[1])->toHaveCount(2)
+        ->and($disclosures[1][0])->toContain('open')
+        ->and($disclosures[1][1])->not->toContain('open');
 
     $mobileNavigation = substr($response->getContent(), strpos($response->getContent(), 'aria-label="Mobile navigation"'));
 

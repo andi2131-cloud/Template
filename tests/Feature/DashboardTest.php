@@ -13,6 +13,8 @@ test('authenticated users can visit the dashboard', function () {
 
     $response = $this->get(route('dashboard'));
     $response->assertOk();
+    $this->assertMatchesRegularExpression('/\sdata-flux-sidebar-group-dropdown(?:="[^"]*")?(?:\s|>)/', $response->getContent());
+    $this->assertMatchesRegularExpression('/<ui-disclosure\b[^>]*\sopen(?:="[^"]*")?\s[^>]*data-flux-sidebar-group/', $response->getContent());
     $response->assertSee('collapsible="true"', false)
         ->assertSee('Dashboard')
         ->assertSee('Menu Contoh')
@@ -25,6 +27,7 @@ test('authenticated users can visit the dashboard', function () {
         ->assertSee('wire:navigate', false)
         ->assertSee('target="_blank" rel="noopener noreferrer"', false)
         ->assertSee('data-flux-sidebar-item', false)
+        ->assertSee('data-flux-sidebar-group-dropdown', false)
         ->assertSee('in-data-flux-sidebar-collapsed-desktop:hidden', false)
         ->assertSee('grid-cols-5', false)
         ->assertSee('pb-20 lg:pb-0', false)

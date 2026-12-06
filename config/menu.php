@@ -5,20 +5,26 @@ return [
         'group' => 'Platform',
         'items' => [
             [
+                'title' => 'Pengaturan',
+                'icon' => 'cog-6-tooth',
+                'children' => [
+                    [
+                        'title' => 'Jurusan',
+                        'icon' => 'document-text',
+                        'route' => 'fitur.jurusan',
+                        'pattern' => 'fitur.jurusan',
+                        'mobile_bottom' => true,
+                        'middleware' => ['verified'],
+                    ],
+                ],
+            ],
+            [
                 'title' => 'Dashboard',
                 'icon' => 'home',
                 'route' => 'dashboard',
                 'pattern' => 'dashboard',
                 'mobile_bottom' => true,
                 // Custom aliases such as GerbangVerifikasi must implement MenuAccessChecker for safe evaluation.
-                'middleware' => ['verified'],
-            ],
-            [
-                'title' => 'User', //Capital
-                'icon' => 'home',
-                'route' => 'fitur.user',
-                'pattern' => 'fitur.user',
-                'mobile_bottom' => true,
                 'middleware' => ['verified'],
             ],
             [
