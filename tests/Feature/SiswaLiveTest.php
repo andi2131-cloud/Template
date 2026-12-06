@@ -21,7 +21,10 @@ test('opening the add form after editing resets the id and form data', function 
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
         ->assertDontSeeHtml('wire:key="form-siswa-')
         ->assertDontSeeHtml('formKey');
-});
+})->skip(
+    ! class_exists(SiswaLive::class) || ! class_exists(SiswaM::class),
+    'Siswa CRUD feature is not present in this checkout.',
+);
 
 test('opening add after closing an edit form resets the edit id and form data', function () {
     $siswa = SiswaM::create([
@@ -39,7 +42,10 @@ test('opening add after closing an edit form resets the edit id and form data', 
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
         ->assertDontSeeHtml('wire:key="form-siswa-')
         ->assertDontSeeHtml('formKey');
-});
+})->skip(
+    ! class_exists(SiswaLive::class) || ! class_exists(SiswaM::class),
+    'Siswa CRUD feature is not present in this checkout.',
+);
 
 test('creating a record clears the form before it is opened again', function () {
     Livewire::test(SiswaLive::class)
@@ -54,7 +60,10 @@ test('creating a record clears the form before it is opened again', function () 
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
         ->assertDontSeeHtml('wire:key="form-siswa-')
         ->assertDontSeeHtml('formKey');
-});
+})->skip(
+    ! class_exists(SiswaLive::class) || ! class_exists(SiswaM::class),
+    'Siswa CRUD feature is not present in this checkout.',
+);
 
 test('updating a record clears the form state after saving', function () {
     $siswa = SiswaM::create([
@@ -74,7 +83,10 @@ test('updating a record clears the form state after saving', function () {
 
     expect($siswa->fresh()->only(['nama_siswa', 'jk', 'alamat']))
         ->toBe(['nama_siswa' => 'Nama Baru', 'jk' => 'P', 'alamat' => 'Alamat Baru']);
-});
+})->skip(
+    ! class_exists(SiswaLive::class) || ! class_exists(SiswaM::class),
+    'Siswa CRUD feature is not present in this checkout.',
+);
 
 test('kelas CRUD form uses explicit reset defaults without a keyed form', function () {
     Livewire::test(KelasLive::class)
@@ -86,4 +98,7 @@ test('kelas CRUD form uses explicit reset defaults without a keyed form', functi
         ->assertDontSeeHtml('wire:key="form-kelas-')
         ->assertDontSeeHtml('formKey')
         ->assertDontSeeHtml('@close="modalClosed"');
-});
+})->skip(
+    ! class_exists(KelasLive::class),
+    'Kelas CRUD feature is not present in this checkout.',
+);

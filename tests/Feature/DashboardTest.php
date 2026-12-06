@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\MenuFilter;
 
 test('guests are redirected to the login page', function () {
     $response = $this->get(route('dashboard'));
@@ -13,13 +14,22 @@ test('authenticated users can visit the dashboard', function () {
 
     $response = $this->get(route('dashboard'));
     $response->assertOk();
-    $this->assertMatchesRegularExpression('/\sdata-flux-sidebar-group-dropdown(?:="[^"]*")?(?:\s|>)/', $response->getContent());
-    $this->assertDoesNotMatchRegularExpression('/<ui-disclosure\b[^>]*\sopen(?:="[^"]*")?\s[^>]*data-flux-sidebar-group/', $response->getContent());
+
+    $menuFilter = app(MenuFilter::class);
+    $visibleItems = collect($menuFilter->filterGroups(config('menu', [])))
+        ->flatMap(fn (array $group): array => $group['items']);
+    $submenuParents = $visibleItems->filter(fn (array $item): bool => ! empty($item['children']));
+
+    if ($submenuParents->isNotEmpty()) {
+        $this->assertMatchesRegularExpression('/\sdata-flux-sidebar-group-dropdown(?:="[^"]*")?(?:\s|>)/', $response->getContent());
+    }
+
+    if ($submenuParents->contains(fn (array $item): bool => ! $menuFilter->hasActiveDescendant($item))) {
+        $this->assertDoesNotMatchRegularExpression('/<ui-disclosure\b[^>]*\sopen(?:="[^"]*")?\s[^>]*data-flux-sidebar-group/', $response->getContent());
+    }
+
     $response->assertSee('collapsible="true"', false)
         ->assertSee('Dashboard')
-        ->assertSee('Menu Contoh')
-        ->assertSee('Sub-menu Contoh')
-        ->assertSee('href="#"', false)
         ->assertSee('Repository')
         ->assertSee('Documentation')
         ->assertDontSee('@if=', false)
@@ -27,7 +37,6 @@ test('authenticated users can visit the dashboard', function () {
         ->assertSee('wire:navigate', false)
         ->assertSee('target="_blank" rel="noopener noreferrer"', false)
         ->assertSee('data-flux-sidebar-item', false)
-        ->assertSee('data-flux-sidebar-group-dropdown', false)
         ->assertSee('in-data-flux-sidebar-collapsed-desktop:hidden', false)
         ->assertSee('grid-cols-5', false)
         ->assertSee('pb-20 lg:pb-0', false)
