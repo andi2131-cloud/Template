@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Models\KelasM;
 use Flux;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Jantinnerezo\LivewireAlert\Facades\LivewireAlert;
 use Livewire\Attributes\Locked;
@@ -23,9 +25,10 @@ class KelasLive extends Component
     public string $search = '';
 
     #[Locked]
-    public $idkelas;
+    public ?int $idkelas = null;
 
-    public $data = [];
+    /** @var array<string, mixed> */
+    public array $data = [];
 
     public int $formKey = 0;
 
@@ -34,12 +37,13 @@ class KelasLive extends Component
         $this->resetFormState();
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.kelas-live');
     }
 
-    public function getKelasProperty()
+    /** @return LengthAwarePaginator<int, KelasM> */
+    public function getKelasProperty(): LengthAwarePaginator
     {
         return KelasM::where(function ($query): void {
             $query->where('nama_kelas', 'like', '%'.$this->search.'%');
@@ -83,11 +87,11 @@ class KelasLive extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function formUpdateKelas($idkelas): void
+    public function formUpdateKelas(int $idkelas): void
     {
         $this->resetFormState();
         $model = KelasM::findOrFail($idkelas);
-        $this->idkelas = $model->getKey();
+        $this->idkelas = (int) $model->getKey();
         $this->data = $model->only(['nama_kelas']);
 
         Flux::modal('formKelas')->show();
@@ -109,7 +113,7 @@ class KelasLive extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function confirmDeleteKelas($id): void
+    public function confirmDeleteKelas(int $id): void
     {
         LivewireAlert::title('Hapus data?')
             ->withConfirmButton('Delete')
@@ -119,6 +123,7 @@ class KelasLive extends Component
             ->show();
     }
 
+    /** @param array{idkelas: int} $data */
     public function deleteItem(array $data): void
     {
         KelasM::whereKey($data['idkelas'])->delete();

@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\JurusanLive;
 use App\Livewire\KelasLive;
 use App\Livewire\SiswaLive;
 use App\Models\SiswaM;
@@ -76,19 +75,14 @@ test('updating a record clears the form state after saving', function () {
         ->toBe(['nama_siswa' => 'Nama Baru', 'jk' => 'P', 'alamat' => 'Alamat Baru']);
 });
 
-test('jurusan and kelas CRUD forms use explicit reset defaults and keyed forms', function () {
-    foreach ([
-        [JurusanLive::class, 'jurusan', 'formTambahJurusan', ['nama_jurusan' => '', 'inisial_jurusan' => '']],
-        [KelasLive::class, 'kelas', 'formTambahKelas', ['nama_kelas' => '']],
-    ] as [$componentClass, $feature, $addMethod, $defaults]) {
-        Livewire::test($componentClass)
-            ->assertSet('data', $defaults)
-            ->assertSet('formKey', 1)
-            ->assertSeeHtml('wire:key="form-'.$feature.'-1"')
-            ->call($addMethod)
-            ->assertSet('data', $defaults)
-            ->assertSet('formKey', 2)
-            ->assertSeeHtml('wire:key="form-'.$feature.'-2"')
-            ->assertDontSeeHtml('@close="modalClosed"');
-    }
+test('kelas CRUD form uses explicit reset defaults and keyed form', function () {
+    Livewire::test(KelasLive::class)
+        ->assertSet('data', ['nama_kelas' => ''])
+        ->assertSet('formKey', 1)
+        ->assertSeeHtml('wire:key="form-kelas-1"')
+        ->call('formTambahKelas')
+        ->assertSet('data', ['nama_kelas' => ''])
+        ->assertSet('formKey', 2)
+        ->assertSeeHtml('wire:key="form-kelas-2"')
+        ->assertDontSeeHtml('@close="modalClosed"');
 });

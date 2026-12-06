@@ -737,9 +737,11 @@ PHP;
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
+
 class {{CONTROLLER}} extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $judul = '{{TITLE}}';
 
@@ -764,6 +766,7 @@ PHP;
 
 namespace App\\Livewire;
 
+use Illuminate\\Contracts\\View\\View;
 use Livewire\\Component;
 
 class {$livewireName} extends Component
@@ -772,7 +775,7 @@ class {$livewireName} extends Component
     {
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.{$feature}-live');
     }
@@ -813,6 +816,8 @@ PHP."\n";
 namespace App\Livewire;
 
 use {{MODEL_CLASS}};
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -833,9 +838,10 @@ class {{LIVEWIRE}} extends Component
     public string $search = '';
 
     #[Locked]
-    public $ID_PROPERTY;
+    public ?int $ID_PROPERTY = null;
 
-    public $data = [];
+    /** @var array<string, mixed> */
+    public array $data = [];
 
     public int $formKey = 0;
 
@@ -844,12 +850,13 @@ class {{LIVEWIRE}} extends Component
         $this->resetFormState();
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.{{FEATURE}}-live');
     }
 
-    public function get{{METHODS}}Property()
+    /** @return LengthAwarePaginator<int, {{MODEL}}> */
+    public function get{{METHODS}}Property(): LengthAwarePaginator
     {
         {{SEARCH_QUERY}}
     }
@@ -889,11 +896,11 @@ class {{LIVEWIRE}} extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function formUpdate{{METHODS}}($ID_PROPERTY): void
+    public function formUpdate{{METHODS}}(int $ID_PROPERTY): void
     {
         $this->resetFormState();
         $model = {{MODEL}}::findOrFail($ID_PROPERTY);
-        $this->ID_PROPERTY = $model->getKey();
+        $this->ID_PROPERTY = (int) $model->getKey();
         $this->data = $model->only({{FILLABLE}});
 
         Flux::modal('form{{METHODS}}')->show();
@@ -915,7 +922,7 @@ class {{LIVEWIRE}} extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function confirmDelete{{METHODS}}($id): void
+    public function confirmDelete{{METHODS}}(int $id): void
     {
         LivewireAlert::title('Hapus data?')
             ->withConfirmButton('Delete')
@@ -925,6 +932,7 @@ class {{LIVEWIRE}} extends Component
             ->show();
     }
 
+    /** @param array{ID_PROPERTY: int} $data */
     public function deleteItem(array $data): void
     {
         {{MODEL}}::whereKey($data['ID_PROPERTY'])->delete();

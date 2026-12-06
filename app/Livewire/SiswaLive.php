@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Models\SiswaM;
 use Flux;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Jantinnerezo\LivewireAlert\Facades\LivewireAlert;
 use Livewire\Attributes\Locked;
@@ -23,9 +25,10 @@ class SiswaLive extends Component
     public string $search = '';
 
     #[Locked]
-    public $idsiswa;
+    public ?int $idsiswa = null;
 
-    public $data = [];
+    /** @var array<string, mixed> */
+    public array $data = [];
 
     public int $formKey = 0;
 
@@ -34,12 +37,13 @@ class SiswaLive extends Component
         $this->resetFormState();
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.siswa-live');
     }
 
-    public function getSiswaProperty()
+    /** @return LengthAwarePaginator<int, SiswaM> */
+    public function getSiswaProperty(): LengthAwarePaginator
     {
         return SiswaM::where(function ($query): void {
             $query->where('nama_siswa', 'like', '%'.$this->search.'%');
@@ -89,11 +93,11 @@ class SiswaLive extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function formUpdateSiswa($idsiswa): void
+    public function formUpdateSiswa(int $idsiswa): void
     {
         $this->resetFormState();
         $model = SiswaM::findOrFail($idsiswa);
-        $this->idsiswa = $model->getKey();
+        $this->idsiswa = (int) $model->getKey();
         $this->data = $model->only(['nama_siswa', 'jk', 'alamat']);
 
         Flux::modal('formSiswa')->show();
@@ -117,7 +121,7 @@ class SiswaLive extends Component
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function confirmDeleteSiswa($id): void
+    public function confirmDeleteSiswa(int $id): void
     {
         LivewireAlert::title('Hapus data?')
             ->withConfirmButton('Delete')
@@ -127,6 +131,7 @@ class SiswaLive extends Component
             ->show();
     }
 
+    /** @param array{idsiswa: int} $data */
     public function deleteItem(array $data): void
     {
         SiswaM::whereKey($data['idsiswa'])->delete();
