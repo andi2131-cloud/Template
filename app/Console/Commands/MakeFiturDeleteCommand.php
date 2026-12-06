@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -82,10 +84,20 @@ class MakeFiturDeleteCommand extends Command
         if ($deleteMigrations) {
             foreach ($migrations as $migrationPath) {
                 $relativePath = 'database/migrations/'.basename($migrationPath);
+                $migrationName = basename($migrationPath, '.php');
 
                 try {
+                    $migrationBatch = $this->migrationBatch($migrationName);
+
+                    if ($migrationBatch === null) {
+                        $this->line('Migration belum tercatat sebagai dijalankan; rollback dilewati: '.$relativePath);
+
+                        continue;
+                    }
+
                     $exitCode = Artisan::call('migrate:rollback', [
                         '--path' => $relativePath,
+                        '--batch' => $migrationBatch,
                         '--force' => true,
                     ]);
                 } catch (Throwable $exception) {
@@ -100,14 +112,38 @@ class MakeFiturDeleteCommand extends Command
                     return self::FAILURE;
                 }
 
-                if (File::delete($migrationPath)) {
-                    $this->info('Migration dan tabel berhasil dihapus: '.$migrationPath);
-                } else {
-                    $this->error('Rollback selesai, tetapi file migration gagal dihapus: '.$migrationPath);
+                if ($this->migrationHasRun($migrationName)) {
+                    $this->error('Rollback tidak menghapus record migration '.$migrationName.'. File tidak dihapus.');
 
                     return self::FAILURE;
                 }
             }
+
+            try {
+                Schema::dropIfExists($table);
+
+                if (Schema::hasTable($table)) {
+                    $this->error('Tabel '.$table.' masih ada setelah proses penghapusan. File migration tidak dihapus.');
+
+                    return self::FAILURE;
+                }
+            } catch (Throwable $exception) {
+                $this->error('Gagal menghapus tabel '.$table.': '.$exception->getMessage());
+
+                return self::FAILURE;
+            }
+
+            foreach ($migrations as $migrationPath) {
+                if (File::delete($migrationPath)) {
+                    $this->info('File migration berhasil dihapus: '.$migrationPath);
+                } else {
+                    $this->error('Tabel sudah dihapus, tetapi file migration gagal dihapus: '.$migrationPath);
+
+                    return self::FAILURE;
+                }
+            }
+
+            $this->info('Tabel fitur berhasil dihapus: '.$table);
         } else {
             foreach ($migrations as $migrationPath) {
                 $this->line('Dilewati: '.$migrationPath.' (tidak dikonfirmasi)');
@@ -140,6 +176,22 @@ class MakeFiturDeleteCommand extends Command
         $failed = ! $this->cleanRoutes($routesPath, $controllerNames) || $failed;
 
         return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function migrationBatch(string $migrationName): ?int
+    {
+        if (! Schema::hasTable('migrations')) {
+            return null;
+        }
+
+        $batch = DB::table('migrations')->where('migration', $migrationName)->value('batch');
+
+        return $batch === null ? null : (int) $batch;
+    }
+
+    private function migrationHasRun(string $migrationName): bool
+    {
+        return $this->migrationBatch($migrationName) !== null;
     }
 
     private function deleteFile(string $path): bool

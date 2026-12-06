@@ -3,8 +3,6 @@
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\OtpVerificationController;
 // use App\Http\Controllers\OtpVerificationController;
-use App\Http\Controllers\KelasC;
-use App\Http\Controllers\SiswaC;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -43,8 +41,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
     // new fitur
-    Route::get('siswa', [SiswaC::class, 'index'])->name('fitur.siswa');
-    Route::get('kelas', [KelasC::class, 'index'])->name('fitur.kelas');
 });
 
 require __DIR__.'/settings.php';
