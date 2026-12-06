@@ -42,6 +42,7 @@ test('make fitur-delete removes the user feature only after confirmation', funct
 
     File::put($testRoot.'/app/Models/userM.php', "<?php\nclass userM { protected \$table = 'users'; }\n");
     File::put($testRoot.'/app/Http/Controllers/userC.php', "<?php\nclass userC {}\n");
+    File::put($testRoot.'/app/Http/Controllers/UserC.php', "<?php\nclass UserC {}\n");
     File::put($testRoot.'/app/Livewire/UserLive.php', "<?php\nclass UserLive {}\n");
     File::put($testRoot.'/resources/views/livewire/user-live.blade.php', '<div></div>');
     File::put($testRoot.'/resources/views/fitur/layout/user.blade.php', '<div>User</div>');
@@ -71,11 +72,13 @@ PHP);
 <?php
 
 use App\Http\Controllers\userC;
-use App\Http\Controllers\siswaC;
+use App\Http\Controllers\UserC;
+use App\Http\Controllers\SiswaC;
 use Illuminate\Support\Facades\Route;
 
 Route::get('user', [userC::class, 'index'])->name('fitur.user');
-Route::get('siswa', [siswaC::class, 'index'])->name('fitur.siswa');
+Route::get('user-canonical', [UserC::class, 'index'])->name('fitur.user.canonical');
+Route::get('siswa', [SiswaC::class, 'index'])->name('fitur.siswa');
 PHP);
 
     try {
@@ -86,14 +89,15 @@ PHP);
 
         expect(File::exists($testRoot.'/app/Models/userM.php'))->toBeTrue()
             ->and(File::exists($testRoot.'/app/Http/Controllers/userC.php'))->toBeFalse()
+            ->and(File::exists($testRoot.'/app/Http/Controllers/UserC.php'))->toBeFalse()
             ->and(File::exists($testRoot.'/app/Livewire/UserLive.php'))->toBeFalse()
             ->and(File::exists($testRoot.'/resources/views/livewire/user-live.blade.php'))->toBeFalse()
             ->and(File::exists($testRoot.'/resources/views/fitur/layout/user.blade.php'))->toBeFalse()
             ->and(File::exists($migrationPath))->toBeTrue()
             ->and(File::get($menuPath))->not->toContain('fitur.user')
             ->and(File::get($menuPath))->toContain('fitur.siswa')
-            ->and(File::get($routesPath))->not->toContain('userC', 'fitur.user')
-            ->and(File::get($routesPath))->toContain('siswaC', 'fitur.siswa');
+            ->and(File::get($routesPath))->not->toContain('userC', 'UserC', 'fitur.user', 'fitur.user.canonical')
+            ->and(File::get($routesPath))->toContain('SiswaC', 'fitur.siswa');
 
         foreach ([$menuPath, $routesPath] as $phpFile) {
             expect(shell_exec(escapeshellarg(PHP_BINARY).' -l '.escapeshellarg($phpFile).' 2>&1'))->toContain('No syntax errors detected');
@@ -105,13 +109,13 @@ PHP);
 
 test('make fitur-delete leaves all targets unchanged when the main confirmation is declined', function () {
     [$originalBasePath, $testRoot] = makeFiturDeleteTestProject();
-    $controllerPath = $testRoot.'/app/Http/Controllers/reportsC.php';
+    $controllerPath = $testRoot.'/app/Http/Controllers/ReportsC.php';
     $menuPath = $testRoot.'/config/menu.php';
     $routesPath = $testRoot.'/routes/web.php';
 
-    File::put($controllerPath, "<?php\nclass reportsC {}\n");
+    File::put($controllerPath, "<?php\nclass ReportsC {}\n");
     File::put($menuPath, "<?php\nreturn [['items' => [['route' => 'fitur.reports', 'pattern' => 'fitur.reports']]]];\n");
-    File::put($routesPath, "<?php\nuse App\\Http\\Controllers\\reportsC;\nRoute::get('reports', [reportsC::class, 'index'])->name('fitur.reports');\n");
+    File::put($routesPath, "<?php\nuse App\\Http\\Controllers\\ReportsC;\nRoute::get('reports', [ReportsC::class, 'index'])->name('fitur.reports');\n");
 
     try {
         $this->artisan('make:fitur-delete', ['nama' => 'reports'])
@@ -120,7 +124,7 @@ test('make fitur-delete leaves all targets unchanged when the main confirmation 
 
         expect(File::exists($controllerPath))->toBeTrue()
             ->and(File::get($menuPath))->toContain('fitur.reports')
-            ->and(File::get($routesPath))->toContain('reportsC', 'fitur.reports');
+            ->and(File::get($routesPath))->toContain('ReportsC', 'fitur.reports');
     } finally {
         restoreMakeFiturDeleteTestProject($originalBasePath, $testRoot);
     }
@@ -128,10 +132,10 @@ test('make fitur-delete leaves all targets unchanged when the main confirmation 
 
 test('make fitur-delete rolls back and deletes confirmed migration and model files', function () {
     [$originalBasePath, $testRoot] = makeFiturDeleteTestProject();
-    $modelPath = $testRoot.'/app/Models/inventoryM.php';
+    $modelPath = $testRoot.'/app/Models/InventoryM.php';
     $migrationPath = $testRoot.'/database/migrations/2026_12_06_100001_create_inventory_items_table.php';
 
-    File::put($modelPath, "<?php\nclass inventoryM { protected \$table = 'inventory_items'; }\n");
+    File::put($modelPath, "<?php\nclass InventoryM { protected \$table = 'inventory_items'; }\n");
     File::put($migrationPath, <<<'PHP'
 <?php
 
@@ -169,7 +173,7 @@ PHP);
         $this->artisan('make:fitur-delete', ['nama' => 'inventory'])
             ->expectsConfirmation('Apakah Anda yakin ingin menghapus seluruh file dan konfigurasi fitur Inventory? Tindakan ini tidak dapat dibatalkan.', 'yes')
             ->expectsConfirmation('Apakah Anda ingin menghapus file migration dan menghilangkan tabelnya dari database?', 'yes')
-            ->expectsConfirmation('Apakah Anda yakin ingin menghapus Model inventoryM?', 'yes')
+            ->expectsConfirmation('Apakah Anda yakin ingin menghapus Model InventoryM?', 'yes')
             ->assertExitCode(0);
 
         expect(File::exists($modelPath))->toBeFalse()

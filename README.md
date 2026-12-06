@@ -56,7 +56,7 @@ Nama fitur bersifat opsional. Jika dihilangkan, command akan menanyakannya melal
 php artisan make:fitur
 ```
 
-Command akan menanyakan apakah fitur menggunakan template CRUD, nama model, serta penempatan menu. Untuk CRUD, fitur memerlukan model yang sudah ada atau model baru yang dibuat melalui command. Nama model harus ditulis lengkap dengan akhiran `M`, misalnya `siswaM`.
+Command akan menanyakan apakah fitur menggunakan template CRUD, nama model, serta penempatan menu. Untuk CRUD, fitur memerlukan model yang sudah ada atau model baru yang dibuat melalui command. Nama model harus menggunakan StudlyCase dan akhiran `M`, misalnya `SiswaM`.
 
 ### Model dan kolom
 
@@ -95,7 +95,7 @@ Icon menggunakan nama icon Heroicons, misalnya `home`, `folder`, atau `document-
 Untuk fitur bernama `siswa`, generator membuat file fitur baru dan mendaftarkan menu serta route:
 
 ```text
-app/Http/Controllers/siswaC.php
+app/Http/Controllers/SiswaC.php
 app/Livewire/SiswaLive.php
 resources/views/livewire/siswa-live.blade.php
 resources/views/fitur/layout/siswa.blade.php
@@ -103,7 +103,7 @@ config/menu.php
 routes/web.php
 ```
 
-Jika model baru dibuat, generator juga membuat `app/Models/siswaM.php` dan file migration di `database/migrations/`. Mode CRUD menghasilkan tabel, pencarian, validasi, form modal, pagination, serta operasi tambah, ubah, dan hapus. Mode non-CRUD menghasilkan struktur dasar untuk dikembangkan lebih lanjut.
+Jika model baru dibuat, generator juga membuat `app/Models/SiswaM.php` dan file migration di `database/migrations/`. Nama file Model dan Controller menggunakan StudlyCase agar kapitalisasi file, class, import, dan referensinya konsisten di Linux. Mode CRUD menghasilkan tabel, pencarian, validasi, form modal, pagination, serta operasi tambah, ubah, dan hapus. Mode non-CRUD menghasilkan struktur dasar untuk dikembangkan lebih lanjut.
 
 ## Menghapus fitur
 

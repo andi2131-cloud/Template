@@ -53,7 +53,7 @@ class MakeFiturCommand extends Command
         }
 
         $featureTitle = Str::headline($feature);
-        $controllerName = $feature.'C';
+        $controllerName = Str::studly($feature).'C';
         $livewireName = Str::studly($feature).'Live';
         $baseViewPath = base_path('resources/views');
         $controllerPath = base_path('app/Http/Controllers/'.$controllerName.'.php');
@@ -123,13 +123,13 @@ class MakeFiturCommand extends Command
     private function askModelName(string $feature): string
     {
         while (true) {
-            $modelName = trim((string) $this->ask('Nama Model yang akan digunakan', $feature.'M'));
+            $modelName = trim((string) $this->ask('Nama Model yang akan digunakan', Str::studly($feature).'M'));
 
-            if (preg_match('/^[a-z][a-z0-9_]*M$/', $modelName)) {
+            if (preg_match('/^[A-Z][A-Za-z0-9_]*M$/', $modelName)) {
                 return $modelName;
             }
 
-            $this->error('Ketik nama Model lengkap dengan akhiran M, contoh siswaM.');
+            $this->error('Ketik nama Model dengan kapital awal dan akhiran M, contoh SiswaM.');
         }
     }
 
@@ -657,12 +657,12 @@ class {{MODEL}} extends Model
     // Contoh relasi, sesuaikan sebelum digunakan.
     // public function model()
     // {
-    //     return $this->belongsTo(modelM::class, 'idmodel', 'idmodel');
+    //     return $this->belongsTo(ModelM::class, 'idmodel', 'idmodel');
     // }
     //
     // public function models()
     // {
-    //     return $this->hasMany(modelM::class, 'idmodel', 'idmodel');
+    //     return $this->hasMany(ModelM::class, 'idmodel', 'idmodel');
     // }
 }
 PHP;
@@ -783,6 +783,7 @@ PHP."\n";
         $methods = Str::studly($feature);
         $idProperty = 'id'.$feature;
         $fillable = '['.implode(', ', array_map(fn (array $column): string => var_export($column['name'], true), $columns)).']';
+        $dataDefaults = '['.implode(', ', array_map(fn (array $column): string => var_export($column['name'], true)." => ''", $columns)).']';
         $rules = [];
         $searchClauses = [];
 
@@ -836,10 +837,11 @@ class {{LIVEWIRE}} extends Component
 
     public $data = [];
 
+    public int $formKey = 0;
+
     public function mount(): void
     {
-        $this->ID_PROPERTY = null;
-        $this->data = [];
+        $this->resetFormState();
     }
 
     public function render()
@@ -857,9 +859,17 @@ class {{LIVEWIRE}} extends Component
         $this->resetPage();
     }
 
+    private function resetFormState(): void
+    {
+        $this->ID_PROPERTY = null;
+        $this->data = {{DATA_DEFAULTS}};
+        $this->formKey++;
+        $this->resetValidation();
+    }
+
     public function formTambah{{METHODS}}(): void
     {
-        $this->reset('ID_PROPERTY', 'data');
+        $this->resetFormState();
         Flux::modal('form{{METHODS}}')->show();
     }
 
@@ -874,14 +884,14 @@ class {{LIVEWIRE}} extends Component
         $saveData = Arr::only($this->data, {{FILLABLE}});
 
         {{MODEL}}::create($saveData);
-        $this->reset('ID_PROPERTY', 'data');
+        $this->resetFormState();
         Flux::modals()->close();
         LivewireAlert::title('Success')->success()->show();
     }
 
     public function formUpdate{{METHODS}}($ID_PROPERTY): void
     {
-        $this->reset('ID_PROPERTY', 'data');
+        $this->resetFormState();
         $model = {{MODEL}}::findOrFail($ID_PROPERTY);
         $this->ID_PROPERTY = $model->getKey();
         $this->data = $model->only({{FILLABLE}});
@@ -900,27 +910,25 @@ class {{LIVEWIRE}} extends Component
         $saveData = Arr::only($this->data, {{FILLABLE}});
 
         {{MODEL}}::findOrFail($this->ID_PROPERTY)->update($saveData);
-        $this->reset('ID_PROPERTY', 'data');
+        $this->resetFormState();
         Flux::modals()->close();
         LivewireAlert::title('Success')->success()->show();
     }
 
-    public function confirmDelete{{METHODS}}($ID_PROPERTY): void
+    public function confirmDelete{{METHODS}}($id): void
     {
-        $this->ID_PROPERTY = $ID_PROPERTY;
-
         LivewireAlert::title('Hapus data?')
             ->withConfirmButton('Delete')
             ->question()
             ->withCancelButton('Cancel')
-            ->onConfirm('deleteItem', ['ID_PROPERTY' => $this->ID_PROPERTY])
+            ->onConfirm('deleteItem', ['ID_PROPERTY' => $id])
             ->show();
     }
 
     public function deleteItem(array $data): void
     {
         {{MODEL}}::whereKey($data['ID_PROPERTY'])->delete();
-        $this->reset('ID_PROPERTY', 'data');
+        $this->resetFormState();
         LivewireAlert::title('Success')->success()->show();
     }
 }
@@ -933,6 +941,7 @@ PHP, [
             '{{SEARCH_QUERY}}' => $searchQuery,
             '{{RULES}}' => implode("\n", $rules),
             '{{FILLABLE}}' => $fillable,
+            '{{DATA_DEFAULTS}}' => $dataDefaults,
             '{{MODEL}}' => $modelName,
         ])."\n";
     }
@@ -982,7 +991,7 @@ PHP, [
         return strtr(<<<'BLADE'
 <div>
     <flux:modal name="form{{METHODS}}" class="md:w-lg">
-        <form wire:submit="{{ $this->ID_PROPERTY ? 'update{{METHODS}}' : 'tambah{{METHODS}}' }}" class="space-y-6">
+        <form wire:key="form-{{FEATURE}}-{{ $formKey }}" wire:submit="{{ $this->ID_PROPERTY ? 'update{{METHODS}}' : 'tambah{{METHODS}}' }}" class="space-y-6">
             <div>
                 <flux:heading size="lg">@if (!empty($this->ID_PROPERTY)) Edit @else Tambah @endif {{TITLE}}</flux:heading>
                 <flux:text class="mt-2">Silahkan lengkapi form dibawah ini.</flux:text>
@@ -999,9 +1008,7 @@ PHP, [
 
     <div class="space-y-5 mt-5">
         <div class="grid grid-cols-1 gap-3 sm:flex sm:items-center">
-            <flux:modal.trigger name="form{{METHODS}}">
-                <flux:button variant="primary" color="blue" class="w-full sm:w-auto" wire:click="formTambah{{METHODS}}">Tambah {{TITLE}}</flux:button>
-            </flux:modal.trigger>
+            <flux:button variant="primary" color="blue" class="w-full sm:w-auto" wire:click="formTambah{{METHODS}}">Tambah {{TITLE}}</flux:button>
             <div class="w-full sm:ml-auto sm:w-md">
                 <flux:input icon="magnifying-glass" placeholder="Search {{TITLE}}" class="w-full" wire:model.live.debounce.500ms="search" />
             </div>

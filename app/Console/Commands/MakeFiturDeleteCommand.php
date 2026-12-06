@@ -28,13 +28,15 @@ class MakeFiturDeleteCommand extends Command
         }
 
         $featureTitle = Str::studly($feature);
-        $controllerName = $feature.'C';
+        $controllerNames = array_values(array_unique([Str::studly($feature).'C', $feature.'C']));
         $livewireName = Str::studly($feature).'Live';
-        $modelName = $feature.'M';
-        $modelPath = base_path('app/Models/'.$modelName.'.php');
+        $modelNames = array_values(array_unique([Str::studly($feature).'M', $feature.'M']));
+        $modelPaths = array_map(fn (string $name): string => base_path('app/Models/'.$name.'.php'), $modelNames);
+        $modelPath = collect($modelPaths)->first(fn (string $path): bool => File::exists($path)) ?? $modelPaths[0];
+        $controllerPaths = array_map(fn (string $name): string => base_path('app/Http/Controllers/'.$name.'.php'), $controllerNames);
         $featureFiles = [
-            'Model' => $modelPath,
-            'Controller' => base_path('app/Http/Controllers/'.$controllerName.'.php'),
+            'Model' => $modelPaths,
+            'Controller' => $controllerPaths,
             'Livewire Class' => base_path('app/Livewire/'.$livewireName.'.php'),
             'Livewire View' => base_path('resources/views/livewire/'.$feature.'-live.blade.php'),
             'Main View' => base_path('resources/views/fitur/layout/'.$feature.'.blade.php'),
@@ -46,13 +48,15 @@ class MakeFiturDeleteCommand extends Command
 
         $this->line('Target penghapusan untuk fitur '.$featureTitle.':');
 
-        foreach ($featureFiles as $label => $path) {
-            $status = File::exists($path) ? 'ditemukan' : 'tidak ditemukan';
-            $this->line("- {$label}: {$path} ({$status})");
+        foreach ($featureFiles as $label => $paths) {
+            foreach ((array) $paths as $path) {
+                $status = File::exists($path) ? 'ditemukan' : 'tidak ditemukan';
+                $this->line("- {$label}: {$path} ({$status})");
+            }
         }
 
         $this->line('- Menu: entri dengan route atau pattern fitur.'.$feature);
-        $this->line('- Route: deklarasi Route::get yang menggunakan '.$controllerName.' serta import-nya.');
+        $this->line('- Route: deklarasi Route::get yang menggunakan '.implode(' atau ', $controllerNames).' serta import-nya.');
         $this->line('- Migration terkait tabel '.$table.':');
 
         if ($migrations === []) {
@@ -71,8 +75,9 @@ class MakeFiturDeleteCommand extends Command
 
         $deleteMigrations = $migrations !== []
             && $this->confirm('Apakah Anda ingin menghapus file migration dan menghilangkan tabelnya dari database?', false);
-        $deleteModel = File::exists($modelPath)
-            && $this->confirm("Apakah Anda yakin ingin menghapus Model {$modelName}?", false);
+        $existingModelNames = array_values(array_filter($modelNames, fn (string $name, int $index): bool => File::exists($modelPaths[$index]), ARRAY_FILTER_USE_BOTH));
+        $deleteModel = $existingModelNames !== []
+            && $this->confirm('Apakah Anda yakin ingin menghapus Model '.implode(' dan ', $existingModelNames).'?', false);
 
         if ($deleteMigrations) {
             foreach ($migrations as $migrationPath) {
@@ -113,22 +118,26 @@ class MakeFiturDeleteCommand extends Command
 
         foreach ($featureFiles as $label => $path) {
             if ($label === 'Model') {
-                if (! File::exists($path)) {
-                    $this->line('Dilewati (tidak ditemukan): '.$path);
-                } elseif (! $deleteModel) {
-                    $this->line('Dilewati (tidak dikonfirmasi): '.$path);
-                } else {
-                    $failed = ! $this->deleteFile($path) || $failed;
+                foreach ($path as $modelFile) {
+                    if (! File::exists($modelFile)) {
+                        $this->line('Dilewati (tidak ditemukan): '.$modelFile);
+                    } elseif (! $deleteModel) {
+                        $this->line('Dilewati (tidak dikonfirmasi): '.$modelFile);
+                    } else {
+                        $failed = ! $this->deleteFile($modelFile) || $failed;
+                    }
                 }
 
                 continue;
             }
 
-            $failed = ! $this->deleteFile($path) || $failed;
+            foreach ((array) $path as $featureFile) {
+                $failed = ! $this->deleteFile($featureFile) || $failed;
+            }
         }
 
         $failed = ! $this->cleanMenu($menuPath, $feature) || $failed;
-        $failed = ! $this->cleanRoutes($routesPath, $controllerName) || $failed;
+        $failed = ! $this->cleanRoutes($routesPath, $controllerNames) || $failed;
 
         return $failed ? self::FAILURE : self::SUCCESS;
     }
@@ -509,7 +518,8 @@ class MakeFiturDeleteCommand extends Command
         return stripcslashes(substr($literal, 1, -1));
     }
 
-    private function cleanRoutes(string $path, string $controllerName): bool
+    /** @param array<int, string> $controllerNames */
+    private function cleanRoutes(string $path, array $controllerNames): bool
     {
         if (! File::exists($path)) {
             $this->line('Dilewati (tidak ditemukan): '.$path);
@@ -518,11 +528,11 @@ class MakeFiturDeleteCommand extends Command
         }
 
         $contents = File::get($path);
-        $controllerPattern = preg_quote($controllerName, '/');
-        $routePattern = '/^[ \t]*Route::get\((?:(?!;)[\s\S])*?\b'.$controllerPattern.'::class\b(?:(?!;)[\s\S])*?;[ \t]*(?:\r?\n|$)/m';
+        $controllerPattern = implode('|', array_map(fn (string $controllerName): string => preg_quote($controllerName, '/'), $controllerNames));
+        $routePattern = '/^[ \t]*Route::get\((?:(?!;)[\s\S])*?\b(?:'.$controllerPattern.')::class\b(?:(?!;)[\s\S])*?;[ \t]*(?:\r?\n|$)/m';
         $updated = preg_replace($routePattern, '', $contents, -1, $removedRoutes);
-        $controllerImport = preg_quote('App\\Http\\Controllers\\'.$controllerName, '/');
-        $importPattern = '/^[ \t]*use\s+'.$controllerImport.'(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?;[ \t]*(?:\r?\n|$)/m';
+        $controllerImports = implode('|', array_map(fn (string $controllerName): string => preg_quote('App\\Http\\Controllers\\'.$controllerName, '/'), $controllerNames));
+        $importPattern = '/^[ \t]*use\s+(?:'.$controllerImports.')(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?;[ \t]*(?:\r?\n|$)/m';
         $updated = preg_replace($importPattern, '', $updated ?? $contents, -1, $removedImports);
 
         if ($removedRoutes === 0 && $removedImports === 0) {

@@ -5,15 +5,24 @@ return [
         'group' => 'Platform',
         'items' => [
             [
+                'title' => 'Siswa',
+                'label' => 'Siswa',
+                'icon' => 'users',
+                'route' => 'fitur.siswa',
+                'pattern' => 'fitur.siswa',
+                'mobile_bottom' => false,
+                'middleware' => ['verified'],
+            ],
+            [
                 'title' => 'Pengaturan',
                 'icon' => 'cog-6-tooth',
                 'children' => [
                     [
-                        'title' => 'Jurusan',
+                        'title' => 'Kelas',
                         'icon' => 'document-text',
-                        'route' => 'fitur.jurusan',
-                        'pattern' => 'fitur.jurusan',
-                        'mobile_bottom' => true,
+                        'route' => 'fitur.kelas',
+                        'pattern' => 'fitur.kelas',
+                        'mobile_bottom' => false,
                         'middleware' => ['verified'],
                     ],
                 ],

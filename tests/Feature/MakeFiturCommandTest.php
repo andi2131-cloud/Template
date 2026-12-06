@@ -16,7 +16,8 @@ test('make fitur generates a CRUD feature, model, migration, route, and menu ite
         $this->artisan('make:fitur', ['nama' => 'inventory'])
             ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'yes')
             ->expectsQuestion('Nama Model yang akan digunakan', 'inventoryM')
-            ->expectsConfirmation('Model inventoryM belum ditemukan. Buat Model dan Migration baru?', 'yes')
+            ->expectsQuestion('Nama Model yang akan digunakan', 'InventoryM')
+            ->expectsConfirmation('Model InventoryM belum ditemukan. Buat Model dan Migration baru?', 'yes')
             ->expectsQuestion('Nama Primary Key', 'id')
             ->expectsQuestion('Nama atribut/kolom (kosong untuk selesai)', 'name')
             ->expectsQuestion("Tipe data untuk kolom 'name'", 'string')
@@ -25,14 +26,15 @@ test('make fitur generates a CRUD feature, model, migration, route, and menu ite
             ->expectsQuestion('Nama icon Heroicons yang akan digunakan?', 'archive-box')
             ->assertExitCode(0);
 
-        expect(File::exists($testRoot.'/app/Http/Controllers/inventoryC.php'))->toBeTrue()
+        expect(File::exists($testRoot.'/app/Http/Controllers/InventoryC.php'))->toBeTrue()
             ->and(File::exists($testRoot.'/app/Livewire/InventoryLive.php'))->toBeTrue()
             ->and(File::exists($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toBeTrue()
             ->and(File::exists($testRoot.'/resources/views/fitur/layout/inventory.blade.php'))->toBeTrue()
-            ->and(File::get($testRoot.'/app/Models/inventoryM.php'))->toContain("protected \$primaryKey = 'id';", "protected \$fillable = ['name'];", '//     return $this->belongsTo')
-            ->and(File::get($testRoot.'/app/Livewire/InventoryLive.php'))->toContain('function formTambahInventory', 'function tambahInventory', 'function updateInventory', 'function deleteItem')
-            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toContain('Search Inventory', '<flux:table', '<flux:modal', 'wire:click="formTambahInventory"', 'grid grid-cols-1 gap-3 sm:flex sm:items-center', 'class="w-full sm:w-auto"', 'class="w-full sm:ml-auto sm:w-md"')
-            ->and(File::get($testRoot.'/routes/web.php'))->toContain('use App\\Http\\Controllers\\inventoryC;', "->name('fitur.inventory')")
+            ->and(File::get($testRoot.'/app/Models/InventoryM.php'))->toContain('class InventoryM extends Model', "protected \$primaryKey = 'id';", "protected \$fillable = ['name'];", '//     return $this->belongsTo')
+            ->and(File::get($testRoot.'/app/Livewire/InventoryLive.php'))->toContain('function formTambahInventory', 'public int $formKey = 0;', 'function resetFormState', 'function tambahInventory', 'function updateInventory', 'function deleteItem')
+            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toContain('Search Inventory', '<flux:table', '<flux:modal', 'wire:key="form-inventory-{{ $formKey }}"', 'wire:click="formTambahInventory"', 'grid grid-cols-1 gap-3 sm:flex sm:items-center', 'class="w-full sm:w-auto"', 'class="w-full sm:ml-auto sm:w-md"')
+            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->not->toContain('@close="modalClosed"')
+            ->and(File::get($testRoot.'/routes/web.php'))->toContain('use App\\Http\\Controllers\\InventoryC;', 'InventoryC::class', "->name('fitur.inventory')")
             ->and(File::get($testRoot.'/config/menu.php'))->toContain("'label' => 'Inventory'", "'icon' => 'archive-box'", "'route' => 'fitur.inventory'");
 
         $migration = File::glob($testRoot.'/database/migrations/*_create_inventory_table.php');
@@ -41,8 +43,8 @@ test('make fitur generates a CRUD feature, model, migration, route, and menu ite
             ->and(File::get($migration[0]))->toContain("\$table->string('name');");
 
         foreach (array_merge([
-            $testRoot.'/app/Models/inventoryM.php',
-            $testRoot.'/app/Http/Controllers/inventoryC.php',
+            $testRoot.'/app/Models/InventoryM.php',
+            $testRoot.'/app/Http/Controllers/InventoryC.php',
             $testRoot.'/app/Livewire/InventoryLive.php',
             $testRoot.'/routes/web.php',
             $testRoot.'/config/menu.php',
@@ -78,17 +80,17 @@ test('make fitur generates a minimal non CRUD feature when no model is created',
         $this->artisan('make:fitur')
             ->expectsQuestion('Nama fitur yang akan dibuat?', 'reports')
             ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'no')
-            ->expectsQuestion('Nama Model yang akan digunakan', 'reportsM')
-            ->expectsConfirmation('Model reportsM belum ditemukan. Buat Model dan Migration baru?', 'no')
+            ->expectsQuestion('Nama Model yang akan digunakan', 'ReportsM')
+            ->expectsConfirmation('Model ReportsM belum ditemukan. Buat Model dan Migration baru?', 'no')
             ->expectsConfirmation('Apakah fitur ini akan dimasukkan ke dalam Sub-menu?', 'no')
             ->expectsQuestion('Nama icon Heroicons yang akan digunakan?', 'document-text')
             ->assertExitCode(0);
 
-        expect(File::get($testRoot.'/app/Http/Controllers/reportsC.php'))->toContain("view('fitur.layout.reports'")
+        expect(File::get($testRoot.'/app/Http/Controllers/ReportsC.php'))->toContain('class ReportsC extends Controller', "view('fitur.layout.reports'")
             ->and(File::get($testRoot.'/app/Livewire/ReportsLive.php'))->toContain('public function mount(): void')
             ->and(File::get($testRoot.'/resources/views/livewire/reports-live.blade.php'))->toBe("<div></div>\n")
             ->and(File::get($testRoot.'/resources/views/fitur/layout/reports.blade.php'))->toContain('flux:heading', '<livewire:reports-live />')
-            ->and(File::exists($testRoot.'/app/Models/reportsM.php'))->toBeFalse()
+            ->and(File::exists($testRoot.'/app/Models/ReportsM.php'))->toBeFalse()
             ->and(File::get($testRoot.'/routes/web.php'))->toContain("->name('fitur.reports')");
     } finally {
         app()->setBasePath($originalBasePath);
@@ -132,8 +134,8 @@ PHP);
     try {
         $this->artisan('make:fitur', ['nama' => 'course'])
             ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'no')
-            ->expectsQuestion('Nama Model yang akan digunakan', 'courseM')
-            ->expectsConfirmation('Model courseM belum ditemukan. Buat Model dan Migration baru?', 'no')
+            ->expectsQuestion('Nama Model yang akan digunakan', 'CourseM')
+            ->expectsConfirmation('Model CourseM belum ditemukan. Buat Model dan Migration baru?', 'no')
             ->expectsConfirmation('Apakah fitur ini akan dimasukkan ke dalam Sub-menu?', 'yes')
             ->expectsChoice('Pilih parent menu untuk sub-menu', 'parent-0', [
                 'parent-0' => 'Master Data',
@@ -194,8 +196,8 @@ PHP);
     try {
         $this->artisan('make:fitur', ['nama' => 'schedule'])
             ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'no')
-            ->expectsQuestion('Nama Model yang akan digunakan', 'scheduleM')
-            ->expectsConfirmation('Model scheduleM belum ditemukan. Buat Model dan Migration baru?', 'no')
+            ->expectsQuestion('Nama Model yang akan digunakan', 'ScheduleM')
+            ->expectsConfirmation('Model ScheduleM belum ditemukan. Buat Model dan Migration baru?', 'no')
             ->expectsConfirmation('Apakah fitur ini akan dimasukkan ke dalam Sub-menu?', 'yes')
             ->expectsChoice('Pilih parent menu untuk sub-menu', 'parent-0', [
                 'parent-0' => 'Reports',
@@ -239,8 +241,8 @@ test('make fitur creates a new parent menu with its submenu', function () {
     try {
         $this->artisan('make:fitur', ['nama' => 'attendance'])
             ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'no')
-            ->expectsQuestion('Nama Model yang akan digunakan', 'attendanceM')
-            ->expectsConfirmation('Model attendanceM belum ditemukan. Buat Model dan Migration baru?', 'no')
+            ->expectsQuestion('Nama Model yang akan digunakan', 'AttendanceM')
+            ->expectsConfirmation('Model AttendanceM belum ditemukan. Buat Model dan Migration baru?', 'no')
             ->expectsConfirmation('Apakah fitur ini akan dimasukkan ke dalam Sub-menu?', 'yes')
             ->expectsChoice('Pilih parent menu untuk sub-menu', 'new', [
                 'new' => '+ Buat Parent Menu Baru',
@@ -274,7 +276,7 @@ test('make fitur creates a new parent menu with its submenu', function () {
 test('make fitur generates explicit CRUD code for all supported column types', function () {
     $testRoot = base_path();
     $feature = 'catalog'.strtolower(substr(uniqid(), -6));
-    $modelName = $feature.'M';
+    $modelName = ucfirst($feature).'M';
     $menuPath = $testRoot.'/config/menu.php';
     $routesPath = $testRoot.'/routes/web.php';
     $menuContents = File::get($menuPath);
@@ -328,7 +330,7 @@ test('make fitur generates explicit CRUD code for all supported column types', f
 
         foreach (array_merge([
             $testRoot.'/app/Models/'.$modelName.'.php',
-            $testRoot.'/app/Http/Controllers/'.$feature.'C.php',
+            $testRoot.'/app/Http/Controllers/'.ucfirst($feature).'C.php',
             $testRoot.'/app/Livewire/'.ucfirst($feature).'Live.php',
         ], $migration) as $phpFile) {
             $process = new Process([PHP_BINARY, '-l', $phpFile]);
@@ -348,7 +350,7 @@ test('make fitur generates explicit CRUD code for all supported column types', f
         File::put($routesPath, $routesContents);
         File::delete([
             $testRoot.'/app/Models/'.$modelName.'.php',
-            $testRoot.'/app/Http/Controllers/'.$feature.'C.php',
+            $testRoot.'/app/Http/Controllers/'.ucfirst($feature).'C.php',
             $testRoot.'/app/Livewire/'.ucfirst($feature).'Live.php',
             $testRoot.'/resources/views/livewire/'.$feature.'-live.blade.php',
             $testRoot.'/resources/views/fitur/layout/'.$feature.'.blade.php',
@@ -363,7 +365,7 @@ test('make fitur generates explicit CRUD code for all supported column types', f
 test('make fitur reads primary key and fillable attributes from an existing model', function () {
     $testRoot = base_path();
     $feature = 'admissions'.strtolower(substr(uniqid(), -6));
-    $modelName = $feature.'M';
+    $modelName = ucfirst($feature).'M';
     $menuPath = $testRoot.'/config/menu.php';
     $routesPath = $testRoot.'/routes/web.php';
     $modelPath = $testRoot.'/app/Models/'.$modelName.'.php';
@@ -393,7 +395,7 @@ test('make fitur reads primary key and fillable attributes from an existing mode
         File::put($routesPath, $routesContents);
         File::delete([
             $modelPath,
-            $testRoot.'/app/Http/Controllers/'.$feature.'C.php',
+            $testRoot.'/app/Http/Controllers/'.ucfirst($feature).'C.php',
             $testRoot.'/app/Livewire/'.ucfirst($feature).'Live.php',
             $testRoot.'/resources/views/livewire/'.$feature.'-live.blade.php',
             $testRoot.'/resources/views/fitur/layout/'.$feature.'.blade.php',
@@ -404,7 +406,7 @@ test('make fitur reads primary key and fillable attributes from an existing mode
 test('make fitur generates explicit CRUD code for a temporary feature and resets search pagination', function () {
     $originalBasePath = base_path();
     $feature = 'featuretest'.strtolower(substr(uniqid(), -6));
-    $modelName = $feature.'M';
+    $modelName = ucfirst($feature).'M';
     $testRoot = storage_path('framework/testing/make-fitur-'.$feature);
 
     foreach ([
@@ -450,11 +452,24 @@ test('make fitur generates explicit CRUD code for a temporary feature and resets
         $component->updatedSearch();
 
         expect($livewire)
-            ->toContain('use Livewire\\Attributes\\Locked;', 'public $id'.$feature.';', 'get'.ucfirst($feature).'Property()', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->toContain('use Livewire\\Attributes\\Locked;', 'public $id'.$feature.';', 'public int $formKey = 0;', 'get'.ucfirst($feature).'Property()', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", 'private function resetFormState(): void', "\$this->id{$feature} = null;", "\$this->data = ['namasiswa' => '', 'alamat' => ''];", '$this->formKey++;', '$this->resetValidation();', "->onConfirm('deleteItem', ['id{$feature}' => \$id])", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->not->toContain("\$this->id{$feature} = \$id{$feature};")
             ->not->toContain('Schema::getColumnListing', 'getFieldsProperty', 'getRecordsProperty', 'forceFill');
 
+        $component->{'id'.$feature} = 42;
+        $component->data = ['namasiswa' => 'Nilai lama'];
+        (new ReflectionMethod($component, 'resetFormState'))->invoke($component);
+
+        expect($component->{'id'.$feature})->toBeNull()
+            ->and($component->data)->toBe(['namasiswa' => '', 'alamat' => ''])
+            ->and($component->formKey)->toBe(1);
+
+        expect(substr_count($livewire, '$this->resetFormState();'))->toBe(6);
+
         expect($blade)
-            ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"')
+            ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"', 'wire:key="form-'.$feature.'-{{ $formKey }}"')
+            ->not->toContain('@close="modalClosed"', 'modalClosed')
+            ->not->toContain('<flux:modal.trigger')
             ->and(app('blade.compiler')->compileString($blade))->toBeString()
             ->and($component->paginators['page'])->toBe(1);
     } finally {

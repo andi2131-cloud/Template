@@ -8,16 +8,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('jurusan', function (Blueprint $table): void {
-            $table->id('idjurusan');
-            $table->string('nama_jurusan');
-            $table->string('inisial_jurusan');
+        Schema::create('siswa', function (Blueprint $table): void {
+            $table->id('idsiswa');
+            $table->string('nama_siswa');
+            $table->enum('jk', ['L', 'P']);
+            $table->string('alamat');
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('jurusan');
+        Schema::dropIfExists('siswa');
     }
 };

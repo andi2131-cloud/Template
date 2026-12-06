@@ -9,5 +9,5 @@
         <flux:separator variant="subtle" />
     </div>
 
-    <livewire:jurusan-live />
+    <livewire:kelas-live />
 </x-layouts::app>
