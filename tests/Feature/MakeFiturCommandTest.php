@@ -31,8 +31,10 @@ test('make fitur generates a CRUD feature, model, migration, route, and menu ite
             ->and(File::exists($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toBeTrue()
             ->and(File::exists($testRoot.'/resources/views/fitur/layout/inventory.blade.php'))->toBeTrue()
             ->and(File::get($testRoot.'/app/Models/InventoryM.php'))->toContain('class InventoryM extends Model', "protected \$primaryKey = 'id';", "protected \$fillable = ['name'];", '//     return $this->belongsTo')
-            ->and(File::get($testRoot.'/app/Livewire/InventoryLive.php'))->toContain('function formTambahInventory', 'public int $formKey = 0;', 'function resetFormState', 'function tambahInventory', 'function updateInventory', 'function deleteItem')
-            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toContain('Search Inventory', '<flux:table', '<flux:modal', 'wire:key="form-inventory-{{ $formKey }}"', 'wire:click="formTambahInventory"', 'grid grid-cols-1 gap-3 sm:flex sm:items-center', 'class="w-full sm:w-auto"', 'class="w-full sm:ml-auto sm:w-md"')
+            ->and(File::get($testRoot.'/app/Livewire/InventoryLive.php'))->toContain('function formTambahInventory', 'function resetFormState', "public array \$data = ['name' => ''];", "\$this->data = ['name' => ''];", 'function tambahInventory', 'function updateInventory', 'function deleteItem')
+            ->and(File::get($testRoot.'/app/Livewire/InventoryLive.php'))->not->toContain('formKey')
+            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->toContain('Search Inventory', '<flux:table', '<flux:modal', 'wire:click="formTambahInventory"', 'grid grid-cols-1 gap-3 sm:flex sm:items-center', 'class="w-full sm:w-auto"', 'class="w-full sm:ml-auto sm:w-md"')
+            ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->not->toContain('wire:key=')
             ->and(File::get($testRoot.'/resources/views/livewire/inventory-live.blade.php'))->not->toContain('@close="modalClosed"')
             ->and(File::get($testRoot.'/routes/web.php'))->toContain('use App\\Http\\Controllers\\InventoryC;', 'InventoryC::class', "->name('fitur.inventory')")
             ->and(File::get($testRoot.'/config/menu.php'))->toContain("'label' => 'Inventory'", "'icon' => 'archive-box'", "'route' => 'fitur.inventory'");
@@ -323,7 +325,7 @@ test('make fitur generates explicit CRUD code for all supported column types', f
             ->and(File::get($migration[0]))
             ->toContain("\$table->string('contact_email');", "\$table->enum('gender', ['Laki-laki', 'Perempuan']);", "\$table->text('description');", "\$table->longText('notes');")
             ->and($livewire)
-            ->toContain('use Livewire\\Attributes\\Locked;', '#[Locked]', 'public ?int $id'.$feature.' = null;', 'public array $data = [];', 'public function render(): View', 'public function get'.ucfirst($feature).'Property(): LengthAwarePaginator', 'public function formUpdate'.ucfirst($feature).'(int $id'.$feature.')', 'public function updatedSearch(): void', '$this->resetPage();', "'data.contact_email' => 'required|email'", "'data.gender' => 'required|in:Laki-laki,Perempuan'", "'data.active' => 'boolean'", "Arr::only(\$this->data, ['title', 'quantity', 'total', 'contact_email', 'gender', 'description', 'notes', 'active', 'birth_date', 'price'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->toContain('use Livewire\\Attributes\\Locked;', '#[Locked]', 'public ?int $id'.$feature.' = null;', '/** @var array<string, mixed> */', "public array \$data = ['title' => '', 'quantity' => '', 'total' => '', 'contact_email' => '', 'gender' => '', 'description' => '', 'notes' => '', 'active' => '', 'birth_date' => '', 'price' => ''];", 'public function render(): View', 'public function get'.ucfirst($feature).'Property(): LengthAwarePaginator', 'public function formUpdate'.ucfirst($feature).'(int $id'.$feature.')', 'public function updatedSearch(): void', '$this->resetPage();', "'data.contact_email' => 'required|email'", "'data.gender' => 'required|in:Laki-laki,Perempuan'", "'data.active' => 'boolean'", "Arr::only(\$this->data, ['title', 'quantity', 'total', 'contact_email', 'gender', 'description', 'notes', 'active', 'birth_date', 'price'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", "Flux::modal('form".ucfirst($feature)."')->show()")
             ->not->toContain('Schema::getColumnListing', 'getFieldsProperty', 'getRecordsProperty', 'forceFill')
             ->and($blade)
             ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '<flux:radio.group wire:model="data.gender"', '<flux:radio value="Laki-laki" label="Laki-laki" />', '<flux:textarea wire:model="data.description"', '<flux:textarea wire:model="data.notes"', '<flux:input type="email" wire:model="data.contact_email"', '<flux:input type="date" wire:model="data.birth_date"', '<flux:switch wire:model="data.active"', '<flux:input type="number" wire:model="data.quantity"');
@@ -452,7 +454,8 @@ test('make fitur generates explicit CRUD code for a temporary feature and resets
         $component->updatedSearch();
 
         expect($livewire)
-            ->toContain('use Livewire\\Attributes\\Locked;', 'public ?int $id'.$feature.' = null;', 'public array $data = [];', '/** @var array<string, mixed> */', 'public int $formKey = 0;', 'public function get'.ucfirst($feature).'Property(): LengthAwarePaginator', '/** @return LengthAwarePaginator<int, '.$modelName.'> */', 'public function formUpdate'.ucfirst($feature).'(int $id'.$feature.')', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", 'private function resetFormState(): void', "\$this->id{$feature} = null;", "\$this->data = ['namasiswa' => '', 'alamat' => ''];", '$this->formKey++;', '$this->resetValidation();', "->onConfirm('deleteItem', ['id{$feature}' => \$id])", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->toContain('use Livewire\\Attributes\\Locked;', 'public ?int $id'.$feature.' = null;', '/** @var array<string, mixed> */', "public array \$data = ['namasiswa' => '', 'alamat' => ''];", 'public function get'.ucfirst($feature).'Property(): LengthAwarePaginator', '/** @return LengthAwarePaginator<int, '.$modelName.'> */', 'public function formUpdate'.ucfirst($feature).'(int $id'.$feature.')', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", 'private function resetFormState(): void', "\$this->id{$feature} = null;", "\$this->data = ['namasiswa' => '', 'alamat' => ''];", '$this->resetValidation();', "->onConfirm('deleteItem', ['id{$feature}' => \$id])", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->not->toContain('formKey')
             ->not->toContain("\$this->id{$feature} = \$id{$feature};")
             ->not->toContain('Schema::getColumnListing', 'getFieldsProperty', 'getRecordsProperty', 'forceFill');
 
@@ -461,14 +464,13 @@ test('make fitur generates explicit CRUD code for a temporary feature and resets
         (new ReflectionMethod($component, 'resetFormState'))->invoke($component);
 
         expect($component->{'id'.$feature})->toBeNull()
-            ->and($component->data)->toBe(['namasiswa' => '', 'alamat' => ''])
-            ->and($component->formKey)->toBe(1);
+            ->and($component->data)->toBe(['namasiswa' => '', 'alamat' => '']);
 
         expect(substr_count($livewire, '$this->resetFormState();'))->toBe(6);
 
         expect($blade)
-            ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"', 'wire:key="form-'.$feature.'-{{ $formKey }}"')
-            ->not->toContain('@close="modalClosed"', 'modalClosed')
+            ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"')
+            ->not->toContain('@close="modalClosed"', 'modalClosed', 'wire:key=', 'formKey')
             ->not->toContain('<flux:modal.trigger')
             ->and(app('blade.compiler')->compileString($blade))->toBeString()
             ->and($component->paginators['page'])->toBe(1);

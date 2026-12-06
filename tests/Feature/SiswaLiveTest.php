@@ -19,7 +19,8 @@ test('opening the add form after editing resets the id and form data', function 
         ->call('formTambahSiswa')
         ->assertSet('idsiswa', null)
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
-        ->assertSet('formKey', 3);
+        ->assertDontSeeHtml('wire:key="form-siswa-')
+        ->assertDontSeeHtml('formKey');
 });
 
 test('opening add after closing an edit form resets the edit id and form data', function () {
@@ -31,12 +32,13 @@ test('opening add after closing an edit form resets the edit id and form data', 
 
     Livewire::test(SiswaLive::class)
         ->call('formUpdateSiswa', $siswa->getKey())
-        ->assertSeeHtml('wire:key="form-siswa-2"')
+        ->assertSet('idsiswa', $siswa->getKey())
         ->assertDontSeeHtml('@close="modalClosed"')
         ->call('formTambahSiswa')
         ->assertSet('idsiswa', null)
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
-        ->assertSet('formKey', 3);
+        ->assertDontSeeHtml('wire:key="form-siswa-')
+        ->assertDontSeeHtml('formKey');
 });
 
 test('creating a record clears the form before it is opened again', function () {
@@ -47,11 +49,11 @@ test('creating a record clears the form before it is opened again', function () 
         ->call('tambahSiswa')
         ->assertSet('idsiswa', null)
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
-        ->assertSet('formKey', 2)
         ->call('formTambahSiswa')
         ->assertSet('idsiswa', null)
         ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
-        ->assertSet('formKey', 3);
+        ->assertDontSeeHtml('wire:key="form-siswa-')
+        ->assertDontSeeHtml('formKey');
 });
 
 test('updating a record clears the form state after saving', function () {
@@ -68,21 +70,20 @@ test('updating a record clears the form state after saving', function () {
         ->set('data.alamat', 'Alamat Baru')
         ->call('updateSiswa')
         ->assertSet('idsiswa', null)
-        ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => ''])
-        ->assertSet('formKey', 3);
+        ->assertSet('data', ['nama_siswa' => '', 'jk' => '', 'alamat' => '']);
 
     expect($siswa->fresh()->only(['nama_siswa', 'jk', 'alamat']))
         ->toBe(['nama_siswa' => 'Nama Baru', 'jk' => 'P', 'alamat' => 'Alamat Baru']);
 });
 
-test('kelas CRUD form uses explicit reset defaults and keyed form', function () {
+test('kelas CRUD form uses explicit reset defaults without a keyed form', function () {
     Livewire::test(KelasLive::class)
         ->assertSet('data', ['nama_kelas' => ''])
-        ->assertSet('formKey', 1)
-        ->assertSeeHtml('wire:key="form-kelas-1"')
+        ->assertDontSeeHtml('wire:key="form-kelas-')
+        ->assertDontSeeHtml('formKey')
         ->call('formTambahKelas')
         ->assertSet('data', ['nama_kelas' => ''])
-        ->assertSet('formKey', 2)
-        ->assertSeeHtml('wire:key="form-kelas-2"')
+        ->assertDontSeeHtml('wire:key="form-kelas-')
+        ->assertDontSeeHtml('formKey')
         ->assertDontSeeHtml('@close="modalClosed"');
 });

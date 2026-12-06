@@ -28,9 +28,9 @@ class KelasLive extends Component
     public ?int $idkelas = null;
 
     /** @var array<string, mixed> */
-    public array $data = [];
-
-    public int $formKey = 0;
+    public array $data = [
+        'nama_kelas' => '',
+    ];
 
     public function mount(): void
     {
@@ -61,7 +61,6 @@ class KelasLive extends Component
         $this->data = [
             'nama_kelas' => '',
         ];
-        $this->formKey++;
         $this->resetValidation();
     }
 

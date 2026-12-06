@@ -1,6 +1,6 @@
 <div>
     <flux:modal name="formSiswa" class="md:w-lg">
-        <form wire:key="form-siswa-{{ $formKey }}" wire:submit="{{ $this->idsiswa ? 'updateSiswa' : 'tambahSiswa' }}" class="space-y-6">
+        <form wire:submit="{{ $this->idsiswa ? 'updateSiswa' : 'tambahSiswa' }}" class="space-y-6">
             <div>
                 <flux:heading size="lg">@if (!empty($this->idsiswa)) Edit @else Tambah @endif Siswa</flux:heading>
                 <flux:text class="mt-2">Silahkan lengkapi form dibawah ini.</flux:text>

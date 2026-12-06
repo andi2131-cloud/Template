@@ -90,6 +90,69 @@ Saat pendaftaran menu, pilih salah satu:
 
 Icon menggunakan nama icon Heroicons, misalnya `home`, `folder`, atau `document-text`. Data menu disimpan di `config/menu.php`; route fitur ditambahkan ke `routes/web.php` di dalam grup `auth` dan `verified`.
 
+### Middleware untuk visibilitas menu
+
+Item menu dapat menggunakan key `middleware` untuk ditampilkan hanya kepada pengguna yang memenuhi aturan akses. Middleware kustom harus mengimplementasikan `App\Contracts\MenuAccessChecker` dan menyediakan `allowsMenu(Authenticatable $user): bool`. Kembalikan `true` untuk menampilkan menu dan `false` untuk menyembunyikannya. Contoh berikut menggunakan kolom `status_verifikasi`; sesuaikan nama kolom dan kondisinya dengan aplikasi Anda:
+
+```php
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Contracts\MenuAccessChecker;
+use App\Models\User;
+use Closure;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class VerifikasiAkunMiddleware implements MenuAccessChecker
+{
+    public function allowsMenu(Authenticatable $user): bool
+    {
+        return $user instanceof User && $user->status_verifikasi === 'terverifikasi';
+    }
+
+    /**
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        abort_unless($user !== null && $this->allowsMenu($user), 403);
+
+        return $next($request);
+    }
+}
+```
+
+Daftarkan alias middleware di `bootstrap/app.php` pada konfigurasi alias yang sudah ada:
+
+```php
+use App\Http\Middleware\VerifikasiAkunMiddleware;
+
+// Di dalam ->withMiddleware(...):
+$middleware->alias([
+    'GerbangVerifikasi' => VerifikasiAkunMiddleware::class,
+]);
+```
+
+Gunakan alias yang sama pada item menu. Properti `middleware` menerima string atau array; jika berupa array, semua aturan harus lolos agar item ditampilkan. Aturan ini juga dapat dipasang pada submenu:
+
+```php
+[
+    'title' => 'Laporan',
+    'icon' => 'chart-bar',
+    'route' => 'reports.index',
+    'pattern' => 'reports.*',
+    'mobile_bottom' => false,
+    'middleware' => ['GerbangVerifikasi'],
+],
+```
+
+Alias bawaan `verified` juga didukung. Jika alias kustom tidak terdaftar, kelasnya tidak mengimplementasikan `MenuAccessChecker`, pemeriksaan melempar exception, atau `allowsMenu()` mengembalikan `false`, item akan disembunyikan. Parent yang seluruh submenu-nya tidak lolos pemeriksaan juga disembunyikan. Filter ini hanya mengatur tampilan navigasi—lindungi route yang bersangkutan dengan middleware atau otorisasi yang sama agar akses langsung melalui URL juga ditolak.
+
 ### File yang dihasilkan
 
 Untuk fitur bernama `siswa`, generator membuat file fitur baru dan mendaftarkan menu serta route:

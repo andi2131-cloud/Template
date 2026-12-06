@@ -841,9 +841,7 @@ class {{LIVEWIRE}} extends Component
     public ?int $ID_PROPERTY = null;
 
     /** @var array<string, mixed> */
-    public array $data = [];
-
-    public int $formKey = 0;
+    public array $data = {{DATA_DEFAULTS}};
 
     public function mount(): void
     {
@@ -870,7 +868,6 @@ class {{LIVEWIRE}} extends Component
     {
         $this->ID_PROPERTY = null;
         $this->data = {{DATA_DEFAULTS}};
-        $this->formKey++;
         $this->resetValidation();
     }
 
@@ -999,7 +996,7 @@ PHP, [
         return strtr(<<<'BLADE'
 <div>
     <flux:modal name="form{{METHODS}}" class="md:w-lg">
-        <form wire:key="form-{{FEATURE}}-{{ $formKey }}" wire:submit="{{ $this->ID_PROPERTY ? 'update{{METHODS}}' : 'tambah{{METHODS}}' }}" class="space-y-6">
+        <form wire:submit="{{ $this->ID_PROPERTY ? 'update{{METHODS}}' : 'tambah{{METHODS}}' }}" class="space-y-6">
             <div>
                 <flux:heading size="lg">@if (!empty($this->ID_PROPERTY)) Edit @else Tambah @endif {{TITLE}}</flux:heading>
                 <flux:text class="mt-2">Silahkan lengkapi form dibawah ini.</flux:text>

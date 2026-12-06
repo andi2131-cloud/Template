@@ -28,9 +28,11 @@ class SiswaLive extends Component
     public ?int $idsiswa = null;
 
     /** @var array<string, mixed> */
-    public array $data = [];
-
-    public int $formKey = 0;
+    public array $data = [
+        'nama_siswa' => '',
+        'jk' => '',
+        'alamat' => '',
+    ];
 
     public function mount(): void
     {
@@ -65,7 +67,6 @@ class SiswaLive extends Component
             'jk' => '',
             'alamat' => '',
         ];
-        $this->formKey++;
         $this->resetValidation();
     }
 
