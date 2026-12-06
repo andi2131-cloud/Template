@@ -184,6 +184,11 @@ class MakeFiturDeleteCommand extends Command
         foreach (File::files($directory) as $file) {
             $path = $file->getPathname();
             $filename = $file->getFilename();
+
+            if ($filename === '0001_01_01_000000_create_users_table.php') {
+                continue;
+            }
+
             $contents = File::get($path);
 
             if (preg_match($featurePattern, $filename) === 1

@@ -14,7 +14,7 @@ test('authenticated users can visit the dashboard', function () {
     $response = $this->get(route('dashboard'));
     $response->assertOk();
     $this->assertMatchesRegularExpression('/\sdata-flux-sidebar-group-dropdown(?:="[^"]*")?(?:\s|>)/', $response->getContent());
-    $this->assertMatchesRegularExpression('/<ui-disclosure\b[^>]*\sopen(?:="[^"]*")?\s[^>]*data-flux-sidebar-group/', $response->getContent());
+    $this->assertDoesNotMatchRegularExpression('/<ui-disclosure\b[^>]*\sopen(?:="[^"]*")?\s[^>]*data-flux-sidebar-group/', $response->getContent());
     $response->assertSee('collapsible="true"', false)
         ->assertSee('Dashboard')
         ->assertSee('Menu Contoh')

@@ -38,7 +38,7 @@ test('make fitur-delete removes the user feature only after confirmation', funct
     [$originalBasePath, $testRoot] = makeFiturDeleteTestProject();
     $menuPath = $testRoot.'/config/menu.php';
     $routesPath = $testRoot.'/routes/web.php';
-    $migrationPath = $testRoot.'/database/migrations/2026_12_06_100000_create_users_table.php';
+    $migrationPath = $testRoot.'/database/migrations/0001_01_01_000000_create_users_table.php';
 
     File::put($testRoot.'/app/Models/userM.php', "<?php\nclass userM { protected \$table = 'users'; }\n");
     File::put($testRoot.'/app/Http/Controllers/userC.php', "<?php\nclass userC {}\n");
@@ -81,7 +81,6 @@ PHP);
     try {
         $this->artisan('make:fitur-delete', ['nama' => 'user'])
             ->expectsConfirmation('Apakah Anda yakin ingin menghapus seluruh file dan konfigurasi fitur User? Tindakan ini tidak dapat dibatalkan.', 'yes')
-            ->expectsConfirmation('Apakah Anda ingin menghapus file migration dan menghilangkan tabelnya dari database?', 'no')
             ->expectsConfirmation('Apakah Anda yakin ingin menghapus Model userM?', 'no')
             ->assertExitCode(0);
 

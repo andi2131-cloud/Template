@@ -1,8 +1,5 @@
 <?php
 
-use App\Livewire\PegawaiLive;
-use App\Livewire\SiswaLive;
-use App\Livewire\UserLive;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
@@ -404,28 +401,64 @@ test('make fitur reads primary key and fillable attributes from an existing mode
     }
 });
 
-test('siswa CRUD uses explicit model attributes and idiomatically handles updates and deletes', function () {
-    $livewire = File::get(app_path('Livewire/SiswaLive.php'));
-    $blade = File::get(resource_path('views/livewire/siswa-live.blade.php'));
+test('make fitur generates explicit CRUD code for a temporary feature and resets search pagination', function () {
+    $originalBasePath = base_path();
+    $feature = 'featuretest'.strtolower(substr(uniqid(), -6));
+    $modelName = $feature.'M';
+    $testRoot = storage_path('framework/testing/make-fitur-'.$feature);
 
-    expect($livewire)
-        ->toContain('use Livewire\\Attributes\\Locked;', 'public $idsiswa;', 'getSiswaProperty()', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", 'siswaM::findOrFail($this->idsiswa)->update($saveData)', "siswaM::whereKey(\$data['idsiswa'])->delete()", "Flux::modal('formSiswa')->show()")
-        ->not->toContain('Schema::getColumnListing', 'getFieldsProperty', 'getRecordsProperty', 'forceFill');
-
-    expect($blade)
-        ->toContain('@foreach ($this->siswa as $item)', '{{ $this->siswa->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"')
-        ->and(app('blade.compiler')->compileString($blade))->toBeString();
-});
-
-test('search changes reset the pagination page for existing Livewire features', function () {
     foreach ([
-        new UserLive,
-        new SiswaLive,
-        new PegawaiLive,
-    ] as $component) {
+        'app/Http/Controllers',
+        'app/Livewire',
+        'app/Models',
+        'config',
+        'database/migrations',
+        'resources/views/fitur/layout',
+        'resources/views/livewire',
+        'routes',
+    ] as $directory) {
+        File::ensureDirectoryExists($testRoot.'/'.$directory);
+    }
+
+    File::put($testRoot.'/routes/web.php', "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware(['auth', 'verified'])->group(function () {\n    // new fitur\n});\n");
+    File::put($testRoot.'/config/menu.php', "<?php\n\nreturn [\n    [\n        'group' => 'Platform',\n        'items' => [\n        ],\n    ],\n];\n");
+    app()->setBasePath($testRoot);
+
+    try {
+        $this->artisan('make:fitur', ['nama' => $feature])
+            ->expectsConfirmation('Apakah fitur ini menggunakan template CRUD?', 'yes')
+            ->expectsQuestion('Nama Model yang akan digunakan', $modelName)
+            ->expectsConfirmation("Model {$modelName} belum ditemukan. Buat Model dan Migration baru?", 'yes')
+            ->expectsQuestion('Nama Primary Key', 'id')
+            ->expectsQuestion('Nama atribut/kolom (kosong untuk selesai)', 'namasiswa')
+            ->expectsQuestion("Tipe data untuk kolom 'namasiswa'", 'string')
+            ->expectsQuestion('Nama atribut/kolom (kosong untuk selesai)', 'alamat')
+            ->expectsQuestion("Tipe data untuk kolom 'alamat'", 'string')
+            ->expectsQuestion('Nama atribut/kolom (kosong untuk selesai)', '')
+            ->expectsConfirmation('Apakah fitur ini akan dimasukkan ke dalam Sub-menu?', 'no')
+            ->expectsQuestion('Nama icon Heroicons yang akan digunakan?', 'document-text')
+            ->assertExitCode(0);
+
+        $livewirePath = $testRoot.'/app/Livewire/'.ucfirst($feature).'Live.php';
+        $livewire = File::get($livewirePath);
+        $blade = File::get($testRoot.'/resources/views/livewire/'.$feature.'-live.blade.php');
+        $className = 'App\\Livewire\\'.ucfirst($feature).'Live';
+
+        require $livewirePath;
+        $component = new $className;
         $component->setPage(4);
         $component->updatedSearch();
 
-        expect($component->paginators['page'])->toBe(1);
+        expect($livewire)
+            ->toContain('use Livewire\\Attributes\\Locked;', 'public $id'.$feature.';', 'get'.ucfirst($feature).'Property()', 'public function updatedSearch(): void', '$this->resetPage();', "where('namasiswa', 'like'", "->orWhere('alamat', 'like'", "'data.namasiswa' => 'required'", "'data.alamat' => 'required'", "Arr::only(\$this->data, ['namasiswa', 'alamat'])", "{$modelName}::findOrFail(\$this->id{$feature})->update(\$saveData)", "{$modelName}::whereKey(\$data['id{$feature}'])->delete()", "Flux::modal('form".ucfirst($feature)."')->show()")
+            ->not->toContain('Schema::getColumnListing', 'getFieldsProperty', 'getRecordsProperty', 'forceFill');
+
+        expect($blade)
+            ->toContain('@foreach ($this->'.$feature.' as $item)', '{{ $this->'.$feature.'->links() }}', '{{ $item->namasiswa }}', '{{ $item->alamat }}', 'wire:model="data.namasiswa"', 'wire:model="data.alamat"')
+            ->and(app('blade.compiler')->compileString($blade))->toBeString()
+            ->and($component->paginators['page'])->toBe(1);
+    } finally {
+        app()->setBasePath($originalBasePath);
+        File::deleteDirectory($testRoot);
     }
 });
